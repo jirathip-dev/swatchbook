@@ -16,6 +16,7 @@ nobody can catch, a whistle nobody has drawn, an anchor that Osk sells but that 
 
 - `content` holds the things, one file a kind. `look` holds what their models are made of.
 - `world` holds the rules: what a person knows, carries and can do. `play` is the game as text.
+- The words about the items are files, in `words/item`. Change one while the game serves the app, and the app shows it.
 - `draw` turns a model into a picture, without a window or a graphics card. `serve` answers the app.
 - `handover` gives the content and the story to the book. It is only there with the feature `dev`, which is on in this
   crate. A real game would leave it off for its players: `cargo run -p sample-game --no-default-features`.

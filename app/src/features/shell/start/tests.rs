@@ -21,3 +21,8 @@ fn a_size_that_makes_no_sense_is_left_out() {
     assert_eq!(told("--size 12xhigh").size, None);
     assert_eq!(told("--size").size, None);
 }
+
+#[test]
+fn an_option_that_it_does_not_know_is_no_entry() {
+    assert_eq!(told("-psn_0_12345 --what").go, None);
+}

@@ -6,3 +6,7 @@ mod features {
 }
 
 pub use features::*;
+
+#[cfg(doctest)]
+#[doc = include_str!("../../../docs/joining.md")]
+mod guide {}

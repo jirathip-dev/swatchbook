@@ -30,6 +30,24 @@ while let Some(asked) = host.asked() {
 
 The [sample game](../sample-game/src/features/serve/mod.rs) shows a whole one.
 
+## Content that changes while the game runs
+
+```rust,no_run
+use swatchbook_link::Watch;
+
+let watch = Watch::new(["content"]);
+// Once a frame:
+if watch.changed() {
+    // Read the content again, and call `host.show` with the new edition.
+}
+```
+
+`Watch` looks at the files on a thread of its own, about three times a second. It waits until nobody writes any more, so
+that a game never reads half a file. The app stays where it is, and shows what has changed. The walk through the story
+goes on too, if the game keeps its `Walk` and asks it again.
+
+If the new content can't be read, keep the old edition and go on.
+
 ## In an app
 
 `Home::user()?.games()` gives the games that run, and `Found::join` joins one. News come on a thread of their own.

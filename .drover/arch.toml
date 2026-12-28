@@ -61,7 +61,7 @@ reason = "How a picture reaches the screen is known in one place."
 [[ban]]
 pattern = "std::fs"
 paths = ["crates/*/src/**"]
-except = ["crates/swatchbook-link/src/**"]
+except = ["crates/swatchbook-link/src/**", "crates/sample-game/src/features/serve/**"]
 reason = "A library takes and returns values. The game reads and writes its own files."
 
 [[ban]]

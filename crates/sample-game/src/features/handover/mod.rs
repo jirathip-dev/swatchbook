@@ -8,7 +8,9 @@ use swatchbook::{Book, Entry, Kind, Link, Links, Marks, PICTURE, TEXT, WAY};
 use swatchbook_story::{Walk, survey};
 use swatchbook_wire::{Ask, Edition};
 
-use super::content::{ENDINGS, FACTS, ITEMS, Line, PEOPLE, PLACES, QUESTS, Reply, TALKS};
+use super::content::{
+    ENDINGS, FACTS, ITEMS, Item, Line, PEOPLE, PLACES, QUESTS, Reply, TALKS, told,
+};
 use super::look::bytes;
 use super::world::{Then, When, World};
 
@@ -70,20 +72,28 @@ fn line(talk: &str, line: &Line) -> Entry {
     Entry::new(line.id).text(line.words).parts(replies)
 }
 
-pub(crate) fn book() -> Book {
+pub(crate) type Words = dyn Fn(&Item) -> String;
+
+pub(crate) fn built_in(item: &Item) -> String {
+    item.words.to_owned()
+}
+
+pub(crate) fn book(words: &Words) -> Book {
     let mut book = Book::default();
-    things(&mut book);
+    things(&mut book, words);
     story(&mut book);
     book
 }
 
-fn things(book: &mut Book) {
+fn things(book: &mut Book, words: &Words) {
     let items = ITEMS.iter().map(|item| {
-        let entry = Entry::new(item.id).title(item.name).text(item.about);
+        let words = words(item);
+        let (name, about) = told(&words);
+        let entry = Entry::new(item.id).title(name).text(about);
         entry
             .drawn(!item.look.is_empty())
             .made_of(&bytes(item.look))
-            .file(file("items"))
+            .file(format!("crates/sample-game/words/item/{}.txt", item.id))
     });
     book.add(
         Kind::new("item", "Items").expects([TEXT, PICTURE, WAY]),
@@ -159,8 +169,8 @@ fn story(book: &mut Book) {
 
 pub(crate) const NAME: &str = "A ship in the fog";
 
-pub(crate) fn edition() -> Edition {
-    let mut book = book();
+pub(crate) fn edition(words: &Words) -> Edition {
+    let mut book = book(words);
     let (world, talks) = (World::new(), ["talk"]);
     let found = survey(&book, &world, talks, 10_000);
     found.report(&mut book, ["talk", "ending"]);
@@ -176,12 +186,12 @@ pub(crate) fn edition() -> Edition {
 }
 
 pub(crate) fn save() -> io::Result<()> {
-    io::stdout().lock().write_all(&edition().file())
+    io::stdout().lock().write_all(&edition(&built_in).file())
 }
 
 pub(crate) fn tell() -> io::Result<()> {
     let mut out = io::stdout().lock();
-    for (at, gap) in book().gaps().iter() {
+    for (at, gap) in book(&built_in).gaps().iter() {
         writeln!(out, "{at}: {}: {}", gap.title, gap.detail)?;
     }
     Ok(())

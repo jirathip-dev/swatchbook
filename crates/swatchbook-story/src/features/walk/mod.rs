@@ -90,6 +90,11 @@ impl<W: World + Clone> Walk<W> {
         true
     }
 
+    /// Goes back to where the walk began.
+    pub fn start_over(&mut self) {
+        while self.back() {}
+    }
+
     /// Whether there is something to undo.
     pub fn began(&self) -> bool {
         !self.steps.is_empty()

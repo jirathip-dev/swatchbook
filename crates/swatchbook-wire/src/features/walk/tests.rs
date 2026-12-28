@@ -60,6 +60,7 @@ fn an_app_walks_by_the_games_rules_through_bytes_alone() -> Result<(), Torn> {
     assert_eq!(lit.path, [at("keeper"), at("keeper/hail/light")]);
     assert_eq!(ask(&Ask::Back, &mut walk, &book)?, line);
     assert_eq!(ask(&Ask::Leave, &mut walk, &book)?.at, None);
+    assert_eq!(ask(&Ask::StartOver, &mut walk, &book)?, first);
     let set = ask(
         &Ask::Set(Reference::near("fact", "lit"), 1),
         &mut walk,

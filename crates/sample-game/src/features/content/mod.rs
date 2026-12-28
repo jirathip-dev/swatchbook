@@ -22,9 +22,23 @@ pub(crate) use talks::TALKS;
 #[derive(Debug)]
 pub(crate) struct Item {
     pub(crate) id: &'static str,
-    pub(crate) name: &'static str,
-    pub(crate) about: &'static str,
+    pub(crate) words: &'static str,
     pub(crate) look: &'static [Part],
+}
+
+pub(crate) fn told(words: &str) -> (&str, &str) {
+    let (name, about) = words.split_once('\n').unwrap_or((words, ""));
+    (name.trim(), about.trim())
+}
+
+impl Item {
+    pub(crate) fn name(&self) -> &'static str {
+        told(self.words).0
+    }
+
+    pub(crate) fn about(&self) -> &'static str {
+        told(self.words).1
+    }
 }
 
 #[derive(Debug)]

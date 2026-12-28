@@ -1,0 +1,31 @@
+#!/bin/sh
+set -eu
+folder=${1:-"$HOME/Applications"}
+case $folder in /*) ;; *) folder="$PWD/$folder" ;; esac
+cd "$(dirname "$0")"
+[ "$(uname)" = Darwin ] || { echo "This makes a Mac app. Elsewhere, use: cargo run --release" >&2; exit 1; }
+app="$folder/Swatchbook.app"
+name=io.github.jirathip-dev.swatchbook
+if [ -e "$app" ] && ! grep -q "$name" "$app/Contents/Info.plist"; then
+  echo "$app is another app, so it stays. Name another folder: app/install <folder>" >&2
+  exit 1
+fi
+
+set -- --release --locked --target-dir target
+if ! xcrun metal --version >/dev/null 2>&1; then
+  echo "Apple's metal tool is not here, so the app prepares its shaders when it starts."
+  set -- "$@" --features runtime_shaders
+fi
+cargo build "$@"
+
+mkdir -p "$folder"
+new=$(mktemp -d "$folder/.swatchbook.XXXXXX")
+trap 'rm -rf "$new"' EXIT
+mkdir -p "$new/Swatchbook.app/Contents/MacOS" "$new/Swatchbook.app/Contents/Resources"
+cp mac/Info.plist "$new/Swatchbook.app/Contents/Info.plist"
+cp mac/icon.icns "$new/Swatchbook.app/Contents/Resources/icon.icns"
+cp target/release/swatchbook "$new/Swatchbook.app/Contents/MacOS/swatchbook"
+codesign --force --sign - "$new/Swatchbook.app"
+rm -rf "$app"
+mv "$new/Swatchbook.app" "$app"
+echo "Swatchbook is in $folder. Open it like any app, or with: open \"$app\""

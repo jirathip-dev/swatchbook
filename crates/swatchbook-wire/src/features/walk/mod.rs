@@ -11,6 +11,7 @@ pub enum Ask {
     Set(Reference, i64),
     Leave,
     Back,
+    StartOver,
 }
 
 /// Where a walk is, as an app gets it after each question.
@@ -32,6 +33,7 @@ impl Ask {
             Self::Set(of, value) => walk.set(of, *value),
             Self::Leave => walk.leave(),
             Self::Back => drop(walk.back()),
+            Self::StartOver => walk.start_over(),
         }
         Walked {
             at: walk.at().cloned(),
@@ -66,6 +68,7 @@ impl Wire for Ask {
             }
             Self::Leave => to.push(3),
             Self::Back => to.push(4),
+            Self::StartOver => to.push(5),
         }
     }
 
@@ -76,6 +79,7 @@ impl Wire for Ask {
             [2] => Self::Set(Wire::take(from)?, Wire::take(from)?),
             [3] => Self::Leave,
             [4] => Self::Back,
+            [5] => Self::StartOver,
             _ => return Err(Torn),
         })
     }

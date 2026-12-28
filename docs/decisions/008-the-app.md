@@ -25,3 +25,6 @@ The owner decided that the window is a desktop app of its own, in GPUI, as in th
    finds none.
 9. **Two versions of one package are allowed here,** unlike in the small crates. GPUI brings about twenty such pairs,
    and nobody but the app builds them.
+10. **Whoever wants it builds it.** `app/install` makes a Mac app from this repo and puts it in the person's own
+    `Applications` folder. It is signed for that computer alone. A download for everybody needs a paid Apple account, and
+    comes when somebody asks for it.

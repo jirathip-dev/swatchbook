@@ -12,6 +12,7 @@ fn messages_come_out_in_the_order_they_went_in() {
         Ask::Set(Reference::near("fact", "lit"), -3),
         Ask::Leave,
         Ask::Back,
+        Ask::StartOver,
     ];
     let mut line = Vec::new();
     for ask in &asks {

@@ -1,7 +1,7 @@
 use swatchbook::Reference;
 use swatchbook_story::{Map, NEVER, Walk, survey};
 
-use super::super::book;
+use super::super::{book, built_in};
 use crate::features::world::World;
 
 const LIMIT: usize = 10_000;
@@ -12,7 +12,7 @@ fn at(kind: &str, name: &str) -> Reference {
 
 #[test]
 fn a_person_can_walk_to_an_ending_and_back() {
-    let book = book();
+    let book = book(&built_in);
     let mut walk = Walk::new(World::new(), ["talk"]);
     for step in [
         "dry-lamp",
@@ -57,7 +57,7 @@ fn a_fact_switched_on_opens_what_the_game_says_it_opens() {
 
 #[test]
 fn only_the_cellar_and_the_eels_never_happen() {
-    let mut book = book();
+    let mut book = book(&built_in);
     let found = survey(&book, &World::new(), ["talk"], LIMIT);
     assert!(found.whole);
     found.report(&mut book, ["talk", "ending"]);
@@ -76,7 +76,7 @@ fn only_the_cellar_and_the_eels_never_happen() {
 
 #[test]
 fn the_map_shows_what_makes_each_talk_possible() {
-    let map = Map::story(&book(), ["quest", "talk", "ending"]);
+    let map = Map::story(&book(&built_in), ["quest", "talk", "ending"]);
     let road = |from: Reference, to: Reference| {
         let mut roads = map.roads.iter();
         let road = roads.find(|road| road.from == from && road.to == to);

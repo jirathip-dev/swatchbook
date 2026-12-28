@@ -31,7 +31,8 @@ with any engine and any kind of game.
 | [`swatchbook-link`](crates/swatchbook-link/README.md) | Joins a running game and the app, on one computer |
 | [`sample-game`](crates/sample-game/README.md) | A tiny game with its own content, to show the book in |
 
-[The app](app/README.md) shows the book of a running game in a window of its own. The reasons for what is here are in
+[The app](app/README.md) shows the book of a running game in a window of its own. [The guide](docs/joining.md) says how a
+game joins. The reasons for what is here are in
 [the decisions](docs/decisions/).
 
 ## Licence

@@ -40,6 +40,7 @@ pub(crate) struct Desk {
     pub(crate) joined: Option<Joined>,
     pub(crate) slot: Arc<Slot>,
     pub(crate) go: Option<String>,
+    pub(crate) count_of_editions: u64,
     past: Vec<Reference>,
     prints: BTreeMap<Reference, Print>,
     states: BTreeMap<Reference, State>,
@@ -55,6 +56,7 @@ impl Desk {
             Some((at.clone(), print))
         });
         self.prints = prints.collect();
+        self.count_of_editions += 1;
         let same = edition.name == self.edition.name;
         self.edition = edition;
         let kept = |at: &Reference| same && self.prints.contains_key(at);

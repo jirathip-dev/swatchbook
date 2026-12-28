@@ -17,6 +17,10 @@
    read, for example after a merge went wrong, nothing is written and the person is told.
 6. **A crate of its own.** It is the only one that may touch sockets, files and the clock.
 
+7. **Changed content comes as a whole new edition.** Sending only the difference would need a second format, and a book of
+   a thousand entries takes a few milliseconds. `Watch` tells the game when its files have changed and settled. It
+   compares times and sizes of files, since `std` has nothing that the system calls when a file changes.
+
 ## What we measured
 
 The sample game draws on the processor and sends its pictures through this connection. On a computer with four cores

@@ -28,7 +28,7 @@ if let Some(Ok(app)) = heard.read::<Edition>() {
 | Message | From | What |
 |---|---|---|
 | `Edition` | The game | The whole book, which kinds make up the story, and where the walk is |
-| `Ask` | The app | Choose, set a fact, leave, a step back, or just tell |
+| `Ask` | The app | Choose, set a fact, leave, a step back, start over, or just tell |
 | `Walked` | The game | Where the walk is now: the line, its choices, the facts and the path |
 | `View` | The app | One picture of an entry, this big and seen from here |
 | `Frame` | The game | That picture, as red, green, blue and alpha for each point |

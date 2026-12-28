@@ -1,12 +1,12 @@
 use gpui::{
-    App, Bounds, KeyBinding, Menu, MenuItem, TitlebarOptions, WindowBounds, WindowOptions, actions,
-    prelude::*, px, size,
+    App, Bounds, KeyBinding, Menu, MenuItem, TitlebarOptions, Window, WindowBounds, WindowOptions,
+    actions, prelude::*, px, size,
 };
 
 use super::Shell;
 use crate::features::theme::Wanted;
 
-actions!(swatchbook, [Quit]);
+actions!(swatchbook, [Quit, Hide, Minimise, Close]);
 
 #[derive(Default)]
 pub(super) struct Asked {
@@ -28,22 +28,50 @@ fn asked(mut words: impl Iterator<Item = String>) -> Asked {
                 let sides = size.split_once('x').map(|(a, b)| (a.parse(), b.parse()));
                 asked.size = sides.and_then(|(wide, high)| Some([wide.ok()?, high.ok()?]));
             }
+            option if option.starts_with('-') => {}
             _ => asked.go = Some(word),
         }
     }
     asked
 }
 
+fn in_front(cx: &mut App, act: impl FnOnce(&mut Window) + 'static) {
+    cx.defer(|cx| {
+        if let Some(window) = cx.active_window() {
+            window.update(cx, |_, window, _| act(window)).ok();
+        }
+    });
+}
+
+fn menus(cx: &mut App) {
+    cx.on_action(|_: &Quit, cx| cx.quit());
+    cx.on_action(|_: &Hide, cx| cx.hide());
+    cx.on_action(|_: &Minimise, cx| in_front(cx, |window| window.minimize_window()));
+    cx.on_action(|_: &Close, cx| in_front(cx, Window::remove_window));
+    cx.bind_keys([
+        KeyBinding::new("cmd-q", Quit, None),
+        KeyBinding::new("ctrl-q", Quit, None),
+        KeyBinding::new("cmd-h", Hide, None),
+        KeyBinding::new("cmd-m", Minimise, None),
+        KeyBinding::new("cmd-w", Close, None),
+    ]);
+    cx.set_menus([
+        Menu::new("Swatchbook").items([
+            MenuItem::action("Hide Swatchbook", Hide),
+            MenuItem::separator(),
+            MenuItem::action("Quit Swatchbook", Quit),
+        ]),
+        Menu::new("Window").items([
+            MenuItem::action("Minimise", Minimise),
+            MenuItem::action("Close", Close),
+        ]),
+    ]);
+}
+
 pub(crate) fn start() {
     let asked = asked(std::env::args().skip(1));
     gpui_platform::application().run(move |cx| {
-        cx.on_action(|_: &Quit, cx| cx.quit());
-        cx.bind_keys([
-            KeyBinding::new("cmd-q", Quit, None),
-            KeyBinding::new("ctrl-q", Quit, None),
-        ]);
-        let quit = MenuItem::action("Quit Swatchbook", Quit);
-        cx.set_menus([Menu::new("Swatchbook").items([quit])]);
+        menus(cx);
         cx.on_window_closed(|cx, _| cx.quit()).detach();
         open(asked, cx);
         cx.activate(true);

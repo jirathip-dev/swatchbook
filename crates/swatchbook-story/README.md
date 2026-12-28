@@ -53,6 +53,11 @@ A map with hundreds of stops can't be read at once. `Groups` sorts them by the c
 names, and counts the roads between groups. `Groups::part` is the map of one group, in which every other group is a
 single stop.
 
+## A chart, in plain numbers
+
+`Chart` gives every stop of a map a place, and `boxes` and `tiles` lay out a glance at all groups. They only give
+numbers, so any window can draw them. `Chart::beside` finds the next stop for an arrow key.
+
 ## What a game says
 
 - **In the book.** `Link::way_to` on what a reply gives, and `Link::needs` on what a talk or reply waits for. The map

@@ -21,7 +21,7 @@ fn moves(world: &World) -> Vec<Move> {
     let lies = world.lies().filter_map(lies);
     let roads = world.roads().filter_map(roads);
     talks
-        .chain(lies.map(|item| Move::Pick(item.id, item.name)))
+        .chain(lies.map(|item| Move::Pick(item.id, item.name())))
         .chain(roads.map(|place| Move::Go(place.id, place.name)))
         .collect()
 }
@@ -58,7 +58,7 @@ fn scene(world: &World, out: &mut impl Write) -> io::Result<()> {
         .iter()
         .filter(|item| world.bag().any(|own| own == item.id));
     for item in bag {
-        writeln!(out, "  You carry: {}. {}", item.name, item.about)?;
+        writeln!(out, "  You carry: {}. {}", item.name(), item.about())?;
     }
     Ok(())
 }
