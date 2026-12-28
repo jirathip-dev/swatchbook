@@ -1,0 +1,85 @@
+shared = [".drover/arch.toml"]
+
+[[collect]]
+dir = ".gatekeeper/gates"
+glob = "*.toml"
+
+[[collect]]
+dir = "docs/decisions"
+glob = "*.md"
+
+[[size]]
+paths = [".drover/arch.toml"]
+max_file_lines = 120
+
+[[size]]
+paths = ["crates/*/src/**/*.rs", "crates/*/tests/**/*.rs"]
+max_file_lines = 300
+max_fn_lines = 60
+
+[[size]]
+paths = ["Cargo.toml", "crates/*/Cargo.toml"]
+max_file_lines = 100
+
+[[layer]]
+name = "book"
+paths = ["crates/swatchbook/src/**"]
+mods = ["swatchbook"]
+may_use = []
+
+[[ban]]
+pattern = "std::fs"
+paths = ["crates/*/src/**"]
+reason = "A library takes and returns values. The game reads and writes its own files."
+
+[[ban]]
+pattern = "std::time"
+paths = ["crates/*/src/**"]
+reason = "The game passes the time in, so a test can choose it."
+
+[[ban]]
+pattern = "std::net"
+paths = ["crates/*/src/**"]
+reason = "The book works on one computer and talks to nobody."
+
+[[ban]]
+pattern = "HashMap"
+paths = ["crates/*/src/**"]
+reason = "Use ordered maps, so the same game always gives the same book."
+
+[[ban]]
+pattern = "HashSet"
+paths = ["crates/*/src/**"]
+reason = "Use ordered sets, so the same game always gives the same book."
+
+[[ban]]
+pattern = "loom"
+paths = ["Cargo.toml", "crates/**"]
+reason = "The book works with any engine and names none."
+comments = true
+ignore_case = true
+
+[[ban]]
+pattern = "plush"
+paths = ["Cargo.toml", "crates/**"]
+reason = "The book works with any character format and names none."
+comments = true
+ignore_case = true
+
+[[ban]]
+pattern = "cargo "
+paths = [".github/workflows/**"]
+reason = "A gate is a file in .gatekeeper/gates/. A workflow only calls gatekeeper."
+
+[[ban]]
+pattern = "self-hosted"
+paths = [".github/**", ".gatekeeper/**"]
+reason = "A public repo runs on GitHub's hosted runners only."
+
+[[ban]]
+pattern = "pull_request_target"
+paths = [".github/**"]
+reason = "A fork's pull request never runs with this repo's secrets."
+
+[comments]
+policy = "strict"

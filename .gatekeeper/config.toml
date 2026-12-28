@@ -1,0 +1,22 @@
+packs = ["core", "rust"]
+integration = "staging"
+
+[cache]
+
+[scope]
+graphs = ["cargo"]
+ignore = ["docs/**"]
+
+[docs]
+watch = [".gatekeeper/config.toml", "Cargo.toml"]
+
+[rust.exported]
+"crates/swatchbook/src/**" = "public library API used by games"
+
+[off]
+"core/actionlint" = "There is no GitHub Actions workflow yet. Remove this line with the first one."
+
+[pin]
+version = "1.16.0"
+aarch64-apple-darwin = "ad0927b586a56f2856e9229aa8b9e2a8dcf3c2ffff2042151373b34b9cb15969"
+x86_64-unknown-linux-gnu = "2dd223ac91c2202d73afb90eee82259f25d4c733fb480216873514d4a70a901f"

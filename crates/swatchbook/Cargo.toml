@@ -1,0 +1,12 @@
+[package]
+name = "swatchbook"
+description = "The book of everything in a game: kinds, entries, links and gaps"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
