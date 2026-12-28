@@ -29,6 +29,18 @@ pub enum News {
 const PATIENCE: Duration = Duration::from_secs(3);
 
 impl Found {
+    /// Whether the game still runs. The note of one that has gone is taken away.
+    #[must_use]
+    pub fn runs(&self) -> bool {
+        let at = SocketAddr::from((Ipv4Addr::LOCALHOST, self.port));
+        match TcpStream::connect_timeout(&at, PATIENCE) {
+            Err(fault) if fault.kind() == io::ErrorKind::ConnectionRefused => {
+                self.forget();
+                false
+            }
+            line => line.is_ok(),
+        }
+    }
     /// Joins the game. News come on a thread of their own. The note of a game that has gone is taken away.
     pub fn join(&self, mut news: impl FnMut(News) + Send + 'static) -> Result<Joined, Refused> {
         let odd = |fault: io::Error| Refused::Odd(fault.to_string());

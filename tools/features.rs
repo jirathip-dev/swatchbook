@@ -2,8 +2,15 @@ use std::fmt::Write as _;
 use std::path::Path;
 use std::{env, fs, io};
 
-/// Names every folder of `src/features` as a module, gives out what is `pub` in it.
-pub fn collect() -> io::Result<()> {
+/// Something that a feature adds to a list of its crate, by a `pub(crate) const` with this name.
+pub struct List {
+    pub name: &'static str,
+    pub into: &'static str,
+    pub of: &'static str,
+}
+
+/// Names every folder of `src/features` as a module, gives out what is `pub` in it, and fills the lists.
+pub fn collect(lists: &[List]) -> io::Result<()> {
     let root = env::var_os("CARGO_MANIFEST_DIR").ok_or(io::ErrorKind::NotFound)?;
     let out = env::var_os("OUT_DIR").ok_or(io::ErrorKind::NotFound)?;
     let folder = Path::new(&root).join("src/features");
@@ -33,6 +40,15 @@ pub fn collect() -> io::Result<()> {
         };
         write!(all, "#[path = {file:?}]\npub(crate) mod {name};\n{given}")
             .map_err(io::Error::other)?;
+    }
+    for List { name, into, of } in lists {
+        let mark = format!("pub(crate) const {name}:");
+        let own = found.iter().filter(|(_, _, text)| text.contains(&mark));
+        let own: Vec<_> = own
+            .map(|(feature, ..)| format!("{feature}::{name}"))
+            .collect();
+        let own = own.join(", ");
+        writeln!(all, "pub(crate) const {into}: &[{of}] = &[{own}];").map_err(io::Error::other)?;
     }
     fs::write(Path::new(&out).join("features.rs"), all)
 }

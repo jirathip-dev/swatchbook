@@ -1,0 +1,61 @@
+[workspace]
+
+[package]
+name = "swatchbook-app"
+description = "The Swatchbook app: a book of everything in a running game"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/jirathip-dev/swatchbook"
+publish = false
+build = "build.rs"
+
+[[bin]]
+name = "swatchbook"
+path = "src/main.rs"
+
+[features]
+linux = ["gpui_platform/wayland", "gpui_platform/x11"]
+runtime_shaders = ["gpui_platform/runtime_shaders"]
+
+[dependencies]
+async-channel = "2.5"
+gpui = "=0.3.0"
+gpui_platform = { version = "=0.3.0", features = ["font-kit"] }
+image = { version = "0.25.1", default-features = false }
+swatchbook = { path = "../crates/swatchbook" }
+swatchbook-link = { path = "../crates/swatchbook-link" }
+swatchbook-story = { path = "../crates/swatchbook-story" }
+swatchbook-wire = { path = "../crates/swatchbook-wire" }
+
+[lints.rust]
+unsafe_code = "forbid"
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+missing_errors_doc = "allow"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+indexing_slicing = "deny"
+as_conversions = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+allow_attributes_without_reason = "deny"
+let_underscore_must_use = "deny"
+
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 2
+debug = false
+
+[profile.release]
+strip = "debuginfo"

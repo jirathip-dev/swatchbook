@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+deny=${1:-cargo-deny}
+cd "$(git rev-parse --show-toplevel)/app"
+"$deny" --locked check

@@ -1,0 +1,6 @@
+about = "the app's packages: licences, advisories and sources, by app/deny.toml"
+fix = "drop the package, or ask the owner; never wave an advisory through"
+setup = ["rust"]
+paths = ["app/Cargo.toml", "app/Cargo.lock", "app/deny.toml", "ci/app-deny", ".gatekeeper/gates/app-deny.toml"]
+budget_secs = 60
+run = "ci/app-deny {tool:cargo-deny}"

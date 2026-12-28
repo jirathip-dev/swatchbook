@@ -1,0 +1,6 @@
+about = "the app: format, clippy and tests, in its own workspace"
+fix = "run ci/app and fix what it names"
+setup = ["rust"]
+paths = ["app/**", "crates/swatchbook*/src/**", "tools/**/*.rs", "rust-toolchain.toml", "ci/app", ".gatekeeper/gates/app.toml"]
+budget_secs = 600
+run = "ci/app {tool:cargo-nextest}"

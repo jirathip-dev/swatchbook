@@ -2,5 +2,5 @@
 mod features;
 
 fn main() -> std::io::Result<()> {
-    features::collect()
+    features::collect(&[])
 }

@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+nextest=${1:-cargo-nextest}
+cd "$(git rev-parse --show-toplevel)/app"
+export CARGO_TARGET_DIR="${SWATCHBOOK_APP_TARGET:-${XDG_CACHE_HOME:-$HOME/.cache}/swatchbook/app-target}"
+git ls-files -z '*.rs' | xargs -0 rustfmt --check --edition 2024
+cargo clippy --locked --all-targets -- -D warnings
+"$nextest" nextest run --locked

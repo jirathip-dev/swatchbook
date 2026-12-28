@@ -1,8 +1,7 @@
 shared = [".drover/arch.toml"]
 collect = [
-    { dir = ".gatekeeper/gates", glob = "*.toml" },
-    { dir = "docs/decisions", glob = "*.md" },
-    { dir = "crates", glob = "*/src/features/*/mod.rs" },
+    { dir = ".gatekeeper/gates", glob = "*.toml" }, { dir = "docs/decisions", glob = "*.md" },
+    { dir = "crates", glob = "*/src/features/*/mod.rs" }, { dir = "app/src/features", glob = "*/mod.rs" },
 ]
 
 [[size]]
@@ -10,7 +9,7 @@ paths = [".drover/arch.toml"]
 max_file_lines = 120
 
 [[size]]
-paths = ["crates/*/src/**/*.rs", "crates/*/tests/**/*.rs"]
+paths = ["crates/*/src/**/*.rs", "crates/*/tests/**/*.rs", "app/src/**/*.rs"]
 max_file_lines = 300
 max_fn_lines = 60
 
@@ -49,14 +48,15 @@ mods = ["sample_game"]
 may_use = ["book", "story", "wire", "link"]
 
 [[ban]]
-pattern = "egui"
-paths = ["crates/**"]
-reason = "The book, the story and a game name no window library."
-
-[[ban]]
 pattern = "gpui"
 paths = ["crates/**"]
-reason = "The book, the story and a game name no window library."
+reason = "Only the app has a window. A game links the small crates."
+
+[[ban]]
+pattern = "RenderImage"
+paths = ["app/src/**"]
+except = ["app/src/features/live/**"]
+reason = "How a picture reaches the screen is known in one place."
 
 [[ban]]
 pattern = "std::fs"

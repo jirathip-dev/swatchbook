@@ -147,7 +147,11 @@ fn the_note_of_a_game_that_crashed_is_taken_away() -> io::Result<()> {
         .ok_or(io::ErrorKind::NotFound)??
         .path();
     let kept = fs::read(&note)?;
+    assert!(home.games()?.iter().all(swatchbook_link::Found::runs));
     drop(host);
+    fs::write(&note, &kept)?;
+    assert!(!home.games()?.iter().any(swatchbook_link::Found::runs));
+    assert_eq!(home.games()?, []);
     fs::write(&note, kept)?;
     assert_eq!(join(&home)?.0.err(), Some(Refused::Gone));
     assert_eq!(home.games()?, []);
