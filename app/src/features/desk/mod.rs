@@ -106,6 +106,14 @@ impl Desk {
         self.states = states.collect();
     }
 
+    pub(crate) fn shown(&self) -> Option<Reference> {
+        let at = self.at.as_ref()?;
+        let drawn = |at: &&Reference| self.edition.book.get(at).is_some_and(|own| own.drawn);
+        let own = Some(at).filter(drawn);
+        own.or_else(|| self.places.site_of(at).filter(drawn))
+            .cloned()
+    }
+
     pub(crate) fn told(&self, at: &Reference) -> &str {
         self.index.get(at).map_or("", String::as_str)
     }

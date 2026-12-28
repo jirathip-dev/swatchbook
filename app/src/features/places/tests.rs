@@ -1,4 +1,4 @@
-use swatchbook::{Book, Entry, Kind, Link};
+use swatchbook::{Book, Entry, Kind, Link, Links};
 use swatchbook_wire::Edition;
 
 use super::{Listed, Places};
@@ -86,6 +86,21 @@ fn a_count_lists_exactly_what_it_counted() {
     let own = |name| places.holds(&listed, &at("person", name));
     assert!(own("maud") && own("osk") && !own("pim"));
     assert!(!places.holds(&listed, &at("talk", "steps")));
+}
+
+#[test]
+fn a_thing_stands_for_its_place_only_if_it_has_just_one() {
+    let mut edition = edition(true);
+    let both = [Link::to("place", "reef"), Link::to("place", "cave")];
+    let both = Entry::new("crab").field("Found at", both.into_iter().collect::<Links>());
+    let kind = Kind::new("animal", "Animals");
+    edition.book.add(kind, [both]);
+    let places = Places::new(&edition);
+    let site = |kind, name| places.site_of(&at(kind, name)).cloned();
+    assert_eq!(site("person", "pim"), Some(at("place", "reef")));
+    assert_eq!(site("talk", "steps"), Some(at("place", "harbour")));
+    assert_eq!(site("animal", "crab"), None);
+    assert_eq!(site("item", "key"), None);
 }
 
 #[test]

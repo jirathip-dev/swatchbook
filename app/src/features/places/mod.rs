@@ -8,6 +8,7 @@ use swatchbook_wire::Edition;
 pub(crate) struct Place {
     pub(crate) at: Reference,
     pub(crate) name: String,
+    site: Option<Reference>,
     has: BTreeMap<String, BTreeSet<Reference>>,
 }
 
@@ -29,6 +30,7 @@ impl Place {
         Self {
             at: named(name),
             name: name.to_owned(),
+            site: None,
             has: BTreeMap::new(),
         }
     }
@@ -124,7 +126,11 @@ impl Places {
             } else {
                 &entry.title
             };
-            (at.clone(), known.unwrap_or_else(|| self.add(title)))
+            let place = known.unwrap_or_else(|| self.add(title));
+            if let Some(own) = self.all.iter_mut().find(|own| own.at == place) {
+                own.site.get_or_insert_with(|| at.clone());
+            }
+            (at.clone(), place)
         };
         book.of(&kind.id).map(site).collect()
     }
@@ -132,6 +138,13 @@ impl Places {
     pub(crate) fn place(&self, at: &Reference) -> Option<&Place> {
         let mut all = self.all.iter().chain(&self.rest);
         all.find(|place| place.at == *at)
+    }
+
+    pub(crate) fn site_of(&self, at: &Reference) -> Option<&Reference> {
+        let here = |place: &&Place| place.of(at.kind()).is_some_and(|all| all.contains(at));
+        let mut homes = self.all.iter().filter(here);
+        let home = homes.next().filter(|_| homes.next().is_none())?;
+        home.site.as_ref()
     }
 
     pub(crate) fn holds(&self, listed: &Listed, at: &Reference) -> bool {

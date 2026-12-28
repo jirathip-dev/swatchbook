@@ -1,7 +1,10 @@
+mod used;
+
 use std::any::Any;
 
 use gpui::{
-    App, Div, Entity, FontWeight, IntoElement, SharedString, div, prelude::*, px, rems, rgb,
+    App, Div, Entity, FontWeight, IntoElement, SharedString, div, prelude::*, px, relative, rems,
+    rgb,
 };
 use swatchbook::{Colour, Entry, Field, Reference, State};
 
@@ -29,13 +32,35 @@ pub(crate) fn pane(own: &Entity<Desk>, live: &Entity<Live>, cx: &App) -> Div {
             .text_color(theme.faint)
             .child(words);
     };
-    let drawn = desk.edition.book.get(&at).is_some_and(|entry| entry.drawn);
-    let picture = div().flex_1().min_w_0().h_full().child(live.clone());
+    let shown = desk.shown();
     let body = div().flex_1().min_h_0().flex().gap_3();
-    pane.child(head(own, &at, cx)).child(
-        body.when(drawn, |body| body.child(picture))
-            .child(words(own, &at, cx)),
-    )
+    let body = match shown {
+        Some(shown) if shown == at => {
+            let picture = div().flex_1().min_w_0().h_full().child(live.clone());
+            body.child(picture).child(words(own, &at, cx))
+        }
+        Some(place) => body
+            .child(words(own, &at, cx))
+            .child(its_place(own, live, &place, cx)),
+        None => body.child(words(own, &at, cx)),
+    };
+    pane.child(head(own, &at, cx)).child(body)
+}
+
+fn its_place(own: &Entity<Desk>, live: &Entity<Live>, place: &Reference, cx: &App) -> Div {
+    let picture = div().w_full().h(rems(18.0)).flex_none();
+    let caption = div().flex().flex_wrap().gap_x_2();
+    let caption = caption
+        .child(div().text_color(Theme::of(cx).faint).child("Its place:"))
+        .child(name("its place", own, place, TITLE, cx));
+    div()
+        .w(relative(0.4))
+        .flex_none()
+        .flex()
+        .flex_col()
+        .gap_1()
+        .child(picture.child(live.clone()))
+        .child(caption)
 }
 
 fn head(own: &Entity<Desk>, at: &Reference, cx: &App) -> Div {
@@ -99,7 +124,7 @@ fn words(own: &Entity<Desk>, at: &Reference, cx: &App) -> impl IntoElement {
         .book
         .get(at)
         .map_or("", |entry| entry.file.as_str());
-    all.children(users(own, at, cx))
+    all.children(used::show(own, at, cx))
         .child(small(file.to_owned(), &theme))
 }
 
@@ -177,42 +202,4 @@ fn row(own: &Entity<Desk>, at: &Reference, number: usize, field: &Field, cx: &Ap
         value = value.child(div().max_w_full().child(field.value.words()));
     }
     div().flex().gap_2().child(label).child(value)
-}
-
-fn users(own: &Entity<Desk>, at: &Reference, cx: &App) -> Option<Div> {
-    let (theme, desk) = (Theme::of(cx), own.read(cx));
-    let book = &desk.edition.book;
-    let mut others = Vec::new();
-    for (part, _) in book.parts(at) {
-        for user in book.users(&part) {
-            let home = book.home(&user.by).unwrap_or_else(|| user.by.clone());
-            let more = [user.field.as_str(), &user.link.note].join(" ");
-            let one = (home, more.trim_end().to_owned());
-            if one.0 != *at && !others.contains(&one) {
-                others.push(one);
-            }
-        }
-    }
-    if others.is_empty() {
-        return None;
-    }
-    let mut all = div()
-        .flex_none()
-        .flex()
-        .flex_col()
-        .gap_1()
-        .p_3()
-        .rounded_lg()
-        .bg(theme.raised);
-    all = all.child(div().text_color(theme.faint).child("Named by"));
-    for (n, (home, more)) in others.into_iter().enumerate() {
-        let id = SharedString::from(format!("user {n}"));
-        let line = div()
-            .flex()
-            .flex_wrap()
-            .gap_x_2()
-            .child(name(id, own, &home, TITLE, cx));
-        all = all.child(line.child(div().max_w_full().text_color(theme.faint).child(more)));
-    }
-    Some(all)
 }

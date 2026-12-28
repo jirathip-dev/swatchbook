@@ -220,7 +220,7 @@ impl Render for Live {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = Theme::of(cx);
         let desk = self.desk.read(cx);
-        let (at, runs) = (desk.at.clone(), desk.runs());
+        let (at, runs) = (desk.shown(), desk.runs());
         if self.at != at {
             self.at = at;
             self.eye = FIRST;

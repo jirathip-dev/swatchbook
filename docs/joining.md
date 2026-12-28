@@ -114,7 +114,8 @@ One kind at a time, from the types that the game already loads. The sample game 
   if people don't expect it, all people count as reached, and so does what they sell. If a list of lost things looks too
   short, let more kinds expect `WAY`, and mark the real start.
 - **Places.** Say with `Entry::group` which place or chapter a thing belongs to, or give it a field with a plain link to
-  the place, such as "Found in". The app then counts what each place has, the thinnest first. This works without talks too.
+  the place, such as "Found in". The app then counts what each place has, the thinnest first. This works without talks too. A
+  thing with no picture of its own also shows the picture of its place, if it belongs to just one.
 - **What a kind expects.** Say only what every entry of the kind should have. If nearly all of them show a gap, the kind
   expects too much. Leave `PICTURE` out until the game draws that kind (step 5).
 - **Files.** `file` says where the entry is written, so that whoever gets the reference knows where to look.

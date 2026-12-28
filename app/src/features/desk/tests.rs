@@ -103,3 +103,34 @@ fn a_place_that_the_last_book_lacks_is_kept_for_the_game_that_runs() {
     desk.take(edition("A game", ""));
     assert_eq!(desk.at, Some(at("item", "wick")));
 }
+
+#[test]
+fn a_thing_without_a_picture_shows_its_place_and_one_with_a_picture_itself() {
+    let mut book = Book::default();
+    let place = |name: &str, drawn| Entry::new(name).drawn(drawn);
+    let places = [place("reef", true), place("cave", false)];
+    book.add(Kind::new("place", "Places"), places);
+    let talk = |name: &str, group: &str| Entry::new(name).group(group);
+    let talks = [
+        talk("bell", "reef"),
+        talk("crab", "reef").drawn(true),
+        talk("echo", "cave"),
+        talk("eels", ""),
+    ];
+    book.add(Kind::new("talk", "Talks"), talks);
+    let mut desk = Desk::default();
+    desk.take(Edition {
+        book,
+        talks: vec!["talk".to_owned()],
+        ..Edition::default()
+    });
+    for (name, shown) in [
+        ("bell", Some(at("place", "reef"))),
+        ("crab", Some(at("talk", "crab"))),
+        ("echo", None),
+        ("eels", None),
+    ] {
+        desk.at = Some(at("talk", name));
+        assert_eq!(desk.shown(), shown, "{name}");
+    }
+}
