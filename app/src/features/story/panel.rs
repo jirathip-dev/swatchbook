@@ -128,7 +128,7 @@ fn reply(story: &Story, number: usize, choice: &Choice, cx: &mut Context<Story>)
         .child(copy)
 }
 
-fn asks(desk: &Desk, entry: &Entry, open: bool) -> Option<String> {
+pub(super) fn asks(desk: &Desk, entry: &Entry, open: bool) -> Option<String> {
     let links = entry.links().map(|(_, link)| link);
     let own = links.filter(|link| link.way == Way::Needs || link.note.starts_with("not"));
     let names: Vec<_> = own
@@ -206,13 +206,24 @@ fn looked(story: &Story, at: &Reference, walked: &Walked, cx: &mut Context<Story
     }));
     let show = button("entry", "Show the entry", &theme);
     let show = show.on_click(cx.listener(move |story, _, _, cx| story.open(&entry, cx)));
+    let own_scene = at.clone();
+    let read = button("read it", "Read it", &theme);
+    let read = read.on_click(cx.listener(move |story, _, _, cx| story.read_at(&own_scene, cx)));
     let all = list()
         .pb_2()
         .border_b_1()
         .border_color(theme.line)
         .child(title)
         .child(reference("copy stop", &own, at, &theme))
-        .child(div().flex().flex_wrap().gap_2().child(step).child(show))
+        .child(
+            div()
+                .flex()
+                .flex_wrap()
+                .gap_2()
+                .child(step)
+                .child(read)
+                .child(show),
+        )
         .children(choice.and_then(|choice| outcomes::show(choice, cx)))
         .children(asks.map(|words| small(words, &theme)));
     all.children(roads::show(story, at, cx))

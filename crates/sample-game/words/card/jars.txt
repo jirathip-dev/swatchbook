@@ -1,0 +1,7 @@
+Osk counts his jars
+One jar is missing, and Osk has all night to count them again.
+wants: Osk to stop counting
+place: Osk’s workshop
+who: Osk = to be right about the jars
+choice: I took it. = Osk is so pleased to be right that he forgets to be angry.
+choice: The goat took it. = The goat gets a name for it.

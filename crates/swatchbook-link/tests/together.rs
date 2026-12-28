@@ -267,3 +267,18 @@ fn a_number_and_a_picked_roll_reach_the_game_and_come_back() -> io::Result<()> {
     }
     fs::remove_dir_all(folder)
 }
+
+#[test]
+fn an_app_that_joins_later_sees_the_marks_as_they_are_now() -> io::Result<()> {
+    let (folder, home) = home("later");
+    let file = folder.join("book.marks");
+    let host = Host::open_in(&home, "A game")?.marks(&file);
+    host.show(&mut edition(""));
+    let mut wanted = Marks::default();
+    wanted.mark(Reference::near("item", "wick"), Print::new(["now"]));
+    fs::write(&file, wanted.to_string())?;
+    let (joined, news) = join(&home)?;
+    assert!(joined.is_ok() && text(&news).is_some());
+    assert!(matches!(news.recv_timeout(LONG), Ok(News::Marks(marks)) if marks == wanted));
+    fs::remove_dir_all(folder)
+}

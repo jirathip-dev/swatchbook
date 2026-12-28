@@ -9,7 +9,7 @@ use swatchbook_link::{Asked, Host, Watch};
 use swatchbook_story::Walk;
 use swatchbook_wire::{Ask, Edition};
 
-use super::content::{ITEMS, Item, PEOPLE, PLACES};
+use super::content::{ITEMS, PEOPLE, PLACES};
 use super::draw::{Eye, draw};
 use super::handover::{NAME, built_in, edition};
 use super::look::Part;
@@ -27,9 +27,9 @@ fn look(at: &Reference) -> &'static [Part] {
     own.map_or(&[], |(.., look)| look)
 }
 
-fn words(item: &Item) -> String {
-    let file = format!("{WORDS}/item/{}.txt", item.id);
-    fs::read_to_string(file).unwrap_or_else(|_| built_in(item))
+fn words(path: &str, own: &str) -> String {
+    let file = format!("{WORDS}/{path}.txt");
+    fs::read_to_string(file).unwrap_or_else(|_| built_in(path, own))
 }
 
 fn again(walk: &mut Walk<World>) -> Edition {

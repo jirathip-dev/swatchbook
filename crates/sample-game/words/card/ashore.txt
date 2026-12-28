@@ -1,0 +1,6 @@
+The captain says thank you
+Everybody is dry, and the captain asks whose night it was.
+place: The harbour
+who: Captain Ines = to thank somebody
+choice: Name Maud, or Pim, or nobody. = It ends in one of two ways.
+built: talk/ashore

@@ -1,0 +1,8 @@
+Who takes the goat?
+The goat will not go back on the ship, and the captain sails in an hour.
+wants: somewhere quiet to keep a goat
+place: The harbour
+who: Captain Ines = her deck back
+who: Maud = quiet, and says so twice
+choice: Maud takes it. = The lighthouse has a goat. Maud trusts you less.
+choice: Osk takes it. = The workshop has a goat. Osk owes you nothing more.

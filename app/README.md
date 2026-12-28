@@ -49,11 +49,25 @@ In the story:
 
 | Key | What |
 |---|---|
+| R, M, P | Read, the map, or what each place has |
+
+While you read:
+
+| Key | What |
+|---|---|
+| Enter, or Right | The next scene of the main story |
+| Up, Down | The scene before or after, side stories too |
+| C | Copy the reference of the scene |
+| F | Approve a planned scene, or take the approval away |
+
+On the map:
+
+| Key | What |
+|---|---|
 | Arrows, then Enter | Move on the map, then open a group or step into a talk |
 | 1 to 9 | Choose a reply |
 | Backspace | A step back |
 | O | Back to the glance at a long story |
-| P | Count what each place has, and back to the map |
 | `/`, then Enter | Search the map |
 | C | Copy the reference of the line, or of the stop |
 
@@ -75,5 +89,6 @@ It is a workspace of its own, so that no game ever builds GPUI. The normal check
 - `joining` finds the game, joins it, and joins it again. `live` asks for pictures and shows them, and
   `live/picture.rs` is the only file that knows how one reaches the screen.
 - `story` asks the game for each step of the walk. `story/maps.rs` knows which map is open, without drawing.
+- `story/read` tells the story in order. `telling.rs` knows what comes next, and `script.rs` how a scene reads.
 - `places` works out what belongs to which place, without drawing.
 - `things`, `entry`, `gaps` and `story` are the pages. A page is a folder with a `PAGE` in its `mod.rs`: no list needs an edit.

@@ -63,17 +63,8 @@ fn shifted(area: Area, room: Bounds<Pixels>) -> Area {
 type Line = (Area, Area, bool);
 
 fn roads(story: Entity<Story>, lines: Vec<Line>, place: Place, theme: Theme) -> impl IntoElement {
-    let measure = move |bounds: Bounds<Pixels>, _: &mut Window, cx: &mut gpui::App| {
-        story.update(cx, |story, cx| {
-            if story.view.room != bounds {
-                let first = !story.view.measured();
-                story.view.room = bounds;
-                if let Some(here) = story.here(cx).filter(|_| first) {
-                    story.view.uncover(story.maps.drawn(), &here);
-                }
-                cx.notify();
-            }
-        });
+    let measure = move |bounds: Bounds<Pixels>, window: &mut Window, cx: &mut gpui::App| {
+        story.update(cx, |story, cx| story.measure(bounds, window, cx));
     };
     let paint = move |bounds: Bounds<Pixels>, (), window: &mut Window, _: &mut gpui::App| {
         for bright in [false, true] {

@@ -183,6 +183,57 @@ Some(Asked::Walk(ask)) => host.walked(&ask.answer(&mut walk, &edition.book)),
   puts the numbers of one kind together.
 - For a long story, give each talk its chapter or place with `Entry::group`. The app then begins with a glance at all.
 
+### Put the story in order, for a person to read
+
+The app opens the story as a text: chapters in order, the main story as one line, and side stories beside it. A game says
+that order with `add_chapters`, in [the story crate](../crates/swatchbook-story/README.md#chapters-for-a-person-to-read).
+This works without a `World`, and with no game running.
+
+- **A sentence for each chapter.** Together they should tell the whole story on one page.
+- **What the player wants** in each chapter, in a few words after "You want:". Give a scene its own if it differs.
+- **Main or side.** Main is what a player can't miss, or what the story is about. The app never guesses it.
+- **Only sometimes.** A talk that a player gets only when they come too early is neither. Use `only_if`, and say when. It
+  stands beside the scene before it, and "Next" goes past it.
+- **A draft is enough to begin.** Stops in no chapter stand in a list of their own. Without any chapter, the app goes
+  through the groups in the game's order, and says that the main story is not marked.
+
+The sample game does it in [one file](../crates/sample-game/src/features/content/chapters.rs).
+
+### Plan scenes before they are built
+
+A `Card` is a scene that is not in the game yet: what happens, who wants what, the choices, and what they change.
+`add_cards` puts the cards in the book. A chapter names one like any other scene, so it is read between the built ones.
+
+```rust
+use swatchbook::Book;
+use swatchbook_story::{Card, Chapter, add_cards, add_chapters};
+
+let mut book = Book::default();
+let goat = Card::new("goat")
+    .title("Who takes the goat?")
+    .text("The goat will not go back on the ship.")
+    .place("The harbour")
+    .wants("somewhere quiet to keep a goat")
+    .who("Maud", "quiet, and says so twice")
+    .choice("Maud takes it", "The lighthouse has a goat.");
+add_cards(&mut book, [goat]);
+add_chapters(&mut book, [Chapter::new("ship-comes-in").scene("card", "goat")]);
+```
+
+| State | How it comes about |
+|---|---|
+| Idea | The card is there |
+| Approved | A person has marked the card as fine, in the file that `Host::marks` names |
+| Changed since approved | Something on the card is not as it was. Its place and its file don't count |
+| Built | `.built("talk", "goat")` names a scene that is there. The story then shows that scene in its place |
+
+- Keep each card in a small text file, and watch the files. The sample game reads its own from
+  [words/card](../crates/sample-game/words/card/goat.txt), in
+  [a few lines](../crates/sample-game/src/features/handover/cards.rs).
+- Say what a choice changes in plain words. A link to something that is not in the game yet would show as a gap.
+- Whoever builds a scene can look in the file of marks: `card/goat` with a number stands there once it was approved. The file
+  alone does not say whether the card has changed since. `Marks::state` does, with the card's print from `Book::print`.
+
 ### If most talks look shut
 
 The app offers every talk of the story, and asks `open` for each. A game often opens a talk only where the party stands.
@@ -386,6 +437,7 @@ version is not shown, until the game has run once more.
 | An entry has no picture | Its entry needs `drawn(true)`, and the game has to answer `Asked::View` |
 | The picture stays empty | The number of bytes has to be width × height × 4, for the size in the view |
 | Every entry of a kind shows "Nothing to show" | The kind expects `PICTURE`, but the game does not draw it yet |
+| A person approved a card, and it is an idea again after a restart | `Host::marks` is missing, or its path is not a full one |
 | Most talks look shut | `open` asks where the party stands now, not where it can go. See step 6 |
 | After one talk was left, all others are shut | The game still holds that talk. See `leave` in step 6 |
 | After a number was changed, no reply can be chosen | The game has lost its line. See `resume` in step 6 |

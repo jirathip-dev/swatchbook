@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use swatchbook::{Book, Entry, Link, Reference, Way};
-use swatchbook_story::BESIDE;
+use swatchbook_story::{BESIDE, CARD, CHAPTER};
 use swatchbook_wire::Edition;
 
 #[derive(Debug, PartialEq, Eq)]
@@ -64,7 +64,11 @@ impl Places {
     pub(crate) fn new(edition: &Edition) -> Self {
         let book = &edition.book;
         let mut places = Self::default();
-        let entries = || book.kinds().flat_map(|kind| book.of(&kind.id));
+        let kinds = || {
+            book.kinds()
+                .filter(|kind| kind.id != CARD && kind.id != CHAPTER)
+        };
+        let entries = || kinds().flat_map(|kind| book.of(&kind.id));
         for (_, entry) in entries().filter(|(_, entry)| !entry.group.is_empty()) {
             places.add(&entry.group);
         }
@@ -140,11 +144,18 @@ impl Places {
         all.find(|place| place.at == *at)
     }
 
+    pub(crate) fn name_of(&self, at: &Reference) -> Option<&str> {
+        self.home_of(at).map(|home| home.name.as_str())
+    }
+
     pub(crate) fn site_of(&self, at: &Reference) -> Option<&Reference> {
+        self.home_of(at)?.site.as_ref()
+    }
+
+    fn home_of(&self, at: &Reference) -> Option<&Place> {
         let here = |place: &&Place| place.of(at.kind()).is_some_and(|all| all.contains(at));
         let mut homes = self.all.iter().filter(here);
-        let home = homes.next().filter(|_| homes.next().is_none())?;
-        home.site.as_ref()
+        homes.next().filter(|_| homes.next().is_none())
     }
 
     pub(crate) fn holds(&self, listed: &Listed, at: &Reference) -> bool {

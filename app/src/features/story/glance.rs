@@ -81,13 +81,8 @@ fn lines(
     }
     let own = cx.entity();
     canvas(
-        move |bounds: Bounds<Pixels>, _, cx| {
-            own.update(cx, |story, cx| {
-                if story.view.room != bounds {
-                    story.view.room = bounds;
-                    cx.notify();
-                }
-            });
+        move |bounds: Bounds<Pixels>, window, cx| {
+            own.update(cx, |story, cx| story.measure(bounds, window, cx));
         },
         move |bounds, (), window, _| {
             for (from, to, wide, bright) in &roads {

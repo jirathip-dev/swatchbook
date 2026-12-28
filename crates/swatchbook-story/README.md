@@ -47,6 +47,35 @@ assert!(walk.choose(&captain));
 # Ok::<(), swatchbook::BadReference>(())
 ```
 
+## Chapters, for a person to read
+
+`add_chapters` puts the story in order: each `Chapter` has a sentence, what the player wants, and its scenes. The app shows
+them as one line to read, with side stories beside it.
+
+```rust
+use swatchbook::Book;
+use swatchbook_story::{Chapter, add_chapters};
+
+let mut book = Book::default();
+let lamp = Chapter::new("dark-lamp")
+    .title("A dark lamp")
+    .text("A ship is due in the fog, and the lamp has no oil.")
+    .wants("light or noise, before the ship arrives")
+    .file("content/chapters.txt")
+    .scene("talk", "keeper")
+    .side("talk", "boy-on-the-steps")
+    .only_if("talk", "keeper-asleep", "you come too early")
+    .scene("fight", "eels");
+add_chapters(&mut book, [lamp]);
+```
+
+- A scene can be a talk, a fight, a quest, an ending or any other entry. It is named by its kind and its name.
+- A side story stands after the scene that opens it.
+- `only_if` is for a scene that a player gets only sometimes: when they come too early, or have lost. Say when, in words
+  that go after "only if". The main story goes on without it.
+- A scene can say what the player wants there, in a field of its own: `entry.field(WANTS, "a jar of oil")`.
+- Keep the kind `chapter` for this. A scene that is not there shows as a gap of its chapter.
+
 ## A long story
 
 A map with hundreds of stops can't be read at once. `Groups` sorts them by the chapter or place that `Entry::group`

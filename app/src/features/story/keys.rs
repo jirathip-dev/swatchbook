@@ -4,6 +4,7 @@ use swatchbook_wire::Ask;
 
 use super::Story;
 use super::maps::Scope;
+use super::modes::Mode;
 
 impl Story {
     pub(super) fn key(
@@ -32,8 +33,32 @@ impl Story {
             }
             return;
         }
+        let mode = match key.key.as_str() {
+            "r" => Some(Mode::Read),
+            "m" => Some(Mode::Map),
+            "p" => Some(Mode::Count),
+            _ => None,
+        };
+        if let Some(mode) = mode {
+            self.turn_to(mode, cx);
+            return cx.stop_propagation();
+        }
+        match self.mode(cx) {
+            Mode::Map => {}
+            Mode::Count => return,
+            Mode::Read => {
+                if self.read_key(&key.key, cx) {
+                    cx.stop_propagation();
+                }
+                return;
+            }
+        }
+        self.map_key(&key.key, window, cx);
+    }
+
+    fn map_key(&mut self, key: &str, window: &mut Window, cx: &mut Context<Self>) {
         let glance = self.maps.scope() == Scope::Glance;
-        let way = match key.key.as_str() {
+        let way = match key {
             "right" => Some([1.0, 0.0]),
             "left" => Some([-1.0, 0.0]),
             "down" => Some([0.0, 1.0]),
@@ -42,7 +67,7 @@ impl Story {
         };
         if let Some(way) = way {
             self.arrow(way, glance, cx);
-        } else if !self.letter(&key.key, glance, window, cx) {
+        } else if !self.letter(key, glance, window, cx) {
             return;
         }
         cx.stop_propagation();
@@ -68,7 +93,6 @@ impl Story {
             "/" => self.typing.focus_handle(cx).focus(window, cx),
             "backspace" => self.ask(&Ask::Back, cx),
             "o" => self.go(None, cx),
-            "p" => self.count(cx),
             "c" => {
                 if let Some(at) = self.here(cx) {
                     self.desk.update(cx, |desk, cx| desk.copy(&at, cx));

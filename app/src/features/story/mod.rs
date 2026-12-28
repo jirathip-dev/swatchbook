@@ -5,17 +5,18 @@ mod facts;
 mod glance;
 mod keys;
 mod maps;
+mod modes;
 mod moving;
 mod outcomes;
 mod panel;
 mod place;
+mod read;
 mod roads;
 
 use std::collections::BTreeSet;
 
 use gpui::{
-    AnyElement, Context, Div, Entity, FocusHandle, IntoElement, Render, Window, div, prelude::*,
-    rems,
+    AnyElement, Context, Entity, FocusHandle, IntoElement, Render, Window, div, prelude::*, rems,
 };
 use swatchbook::Reference;
 use swatchbook_wire::Ask;
@@ -27,7 +28,10 @@ use super::theme::Theme;
 use super::things;
 use super::typing::Typing;
 use maps::{Maps, Scope};
+use modes::Mode;
 use place::View;
+use read::Reading;
+use read::telling::Telling;
 
 pub(crate) const PAGE: Sheet = Sheet {
     place: 2,
@@ -39,7 +43,7 @@ pub(crate) const PAGE: Sheet = Sheet {
         (story.into(), focus)
     },
     count: |desk| desk.edition.map().stops.len(),
-    keys: "Arrows: move    Enter: step in    1 to 9: answer    Backspace: a step back    O: at a glance    P: count by place    /: search    C: copy",
+    keys: "R: read    M: map    P: count by place    Arrows: move    Enter: next, or step in    1 to 9: answer    Backspace: a step back    /: search    C: copy    F: approve a plan",
 };
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -60,7 +64,8 @@ struct Story {
     view: View,
     looked: Option<Reference>,
     hovered: Option<Reference>,
-    counting: bool,
+    mode: Mode,
+    reading: Reading,
     edition: u64,
     focus: FocusHandle,
 }
@@ -84,7 +89,8 @@ impl Story {
             view: View::default(),
             looked: None,
             hovered: None,
-            counting: false,
+            mode: Mode::default(),
+            reading: Reading::default(),
             edition: 0,
             focus: cx.focus_handle(),
         }
@@ -96,6 +102,8 @@ impl Story {
         if self.edition != desk.count_of_editions {
             self.edition = desk.count_of_editions;
             self.maps.take(desk);
+            let telling = Telling::new(&desk.edition, &self.maps.groups);
+            self.reading.take(telling);
             let book = &desk.edition.book;
             self.looked = self.looked.take().filter(|at| book.get(at).is_some());
         }
@@ -134,7 +142,7 @@ impl Story {
         let scope = self.maps.scope();
         self.maps.go(self.desk.read(cx), to);
         self.looked = None;
-        self.counting = false;
+        self.mode = Mode::Map;
         self.changed(&scope);
         cx.notify();
     }
@@ -147,7 +155,7 @@ impl Story {
         if inside {
             return self.ask(&Ask::Choose(at.clone()), cx);
         }
-        self.counting = false;
+        self.mode = Mode::Map;
         let scope = self.maps.scope();
         self.maps.reveal(self.desk.read(cx), at);
         self.changed(&scope);
@@ -192,60 +200,13 @@ impl Story {
         }
     }
 
-    fn counts(&self, cx: &gpui::App) -> bool {
-        let known = !self.desk.read(cx).places.all.is_empty();
-        let inside = matches!(self.maps.scope(), Scope::Inside(_));
-        known && !inside && (self.counting || self.maps.map.stops.is_empty())
-    }
-
-    fn count(&mut self, cx: &mut Context<Self>) {
-        self.counting = !self.counting;
-        cx.notify();
-    }
-
-    fn top(&self, cx: &Context<Self>) -> Div {
-        let theme = Theme::of(cx);
-        let scope = self.maps.scope();
-        let mut top = div().flex_none().h(rems(2.1)).flex().items_center().gap_2();
-        let inside = matches!(scope, Scope::Inside(_));
-        let counts = self.counts(cx);
-        if self.maps.long() && !inside {
-            let glance = chip(
-                "glance",
-                "At a glance",
-                scope == Scope::Glance && !counts,
-                &theme,
-            )
-            .flex_none();
-            top = top.child(glance.on_click(cx.listener(|story, _, _, cx| story.go(None, cx))));
-        }
-        let known = !self.desk.read(cx).places.all.is_empty();
-        if !inside && known && !self.maps.map.stops.is_empty() {
-            let count = chip("count", "Count by place", counts, &theme).flex_none();
-            top = top.child(count.on_click(cx.listener(|story, _, _, cx| story.count(cx))));
-        }
-        let words = match &scope {
-            _ if counts => "The thinnest place first. Click a number for its list.".to_owned(),
-            Scope::Glance => String::new(),
-            Scope::Group(name) => name.clone(),
-            Scope::Whole => "The whole story".to_owned(),
-            Scope::Inside(talk) => format!("Inside: {}", self.desk.read(cx).name(talk)),
-        };
-        top = top
-            .child(div().min_w_0().truncate().child(words))
-            .child(div().flex_1());
-        let search = div().w(rems(15.0)).flex_none().child(self.typing.clone());
-        top.when(!inside && !counts, |top| top.child(search))
-    }
-
     fn map(&self, cx: &mut Context<Self>) -> AnyElement {
-        if self.counts(cx) {
-            return counts::show(self, cx);
-        }
         let look = self.looks(cx);
-        match self.maps.drawn() {
-            Some(drawn) => chart::show(self, drawn, &look, cx),
-            None => glance::show(self, &look, cx),
+        match (self.mode(cx), self.maps.drawn()) {
+            (Mode::Read, _) => self.reading_page(cx).into_any_element(),
+            (Mode::Count, _) => counts::show(self, cx),
+            (_, Some(drawn)) => chart::show(self, drawn, &look, cx),
+            (_, None) => glance::show(self, &look, cx),
         }
     }
 }
@@ -254,7 +215,8 @@ impl Render for Story {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.view.unit = f32::from(window.rem_size()) / 16.0;
         let theme = Theme::of(cx);
-        let story = !self.maps.map.stops.is_empty() || self.desk.read(cx).edition.walked.is_some();
+        let known = !self.maps.map.stops.is_empty() || self.desk.read(cx).edition.walked.is_some();
+        let walks = known && self.mode(cx) != Mode::Read;
         let side = div()
             .w(rems(22.0))
             .flex_none()
@@ -262,22 +224,21 @@ impl Render for Story {
             .border_l_1()
             .border_color(theme.line)
             .child(panel::show(self, cx));
-        let map = div()
-            .flex_1()
-            .min_w_0()
-            .h_full()
-            .flex()
-            .flex_col()
-            .gap_2()
-            .p_2()
-            .child(self.top(cx))
-            .child(div().flex_1().min_h_0().child(self.map(cx)));
+        let page = div().flex_1().min_w_0().h_full();
+        let page = page.when(walks, gpui::Styled::p_2);
+        let body = div().flex_1().min_h_0().mt_2().flex();
+        let body = body.border_t_1().border_color(theme.line);
         div()
             .size_full()
             .flex()
+            .flex_col()
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::key))
-            .child(map)
-            .when(story, |page| page.child(side))
+            .child(self.top(cx))
+            .children(self.whereabouts(cx))
+            .child(
+                body.child(page.child(self.map(cx)))
+                    .when(walks, |body| body.child(side)),
+            )
     }
 }

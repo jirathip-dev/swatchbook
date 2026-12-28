@@ -1,6 +1,6 @@
 # sample-game
 
-"A ship in the fog": a tiny game with 34 entries: six talks, two quests and two endings. It exists to show Swatchbook
+"A ship in the fog": a tiny game with 40 entries: six talks, two quests and two endings. It exists to show Swatchbook
 in, so all its content is made up here. It is played as text: type the number of what you want to do.
 
 ```sh
@@ -16,6 +16,7 @@ nobody can catch, a whistle nobody has drawn, an anchor that Osk sells but that 
 
 - `content` holds the things, one file a kind. `look` holds what their models are made of.
 - Osk rolls dice for a jar of oil, and remembers it in points from -50 to 50. So the app has a roll and a number to try.
+- Three scenes are only planned. They are small text files in `words/card`, and the app shows them between the built ones.
 - `world` holds the rules: what a person knows, carries and can do. `play` is the game as text.
 - The words about the items are files, in `words/item`. Change one while the game serves the app, and the app shows it.
 - `draw` turns a model into a picture, without a window or a graphics card. `serve` answers the app.

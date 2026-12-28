@@ -9,6 +9,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
+use swatchbook::Marks;
 use swatchbook_wire::{Ask, Edition, Frame, Mark, Message, View, Walked, hear, pack};
 
 use crate::features::greet::answer;
@@ -37,6 +38,7 @@ struct Shared {
     edition: Option<Arc<Vec<u8>>>,
     line: Option<Line>,
     keeper: Keeper,
+    marks: Marks,
     closed: bool,
 }
 
@@ -97,6 +99,7 @@ impl Host {
         edition.name.clone_from(&self.note.name);
         let mut shared = lock(&self.shared);
         edition.marks = shared.keeper.read();
+        shared.marks.clone_from(&edition.marks);
         shared.edition = written(edition);
         shared.send(shared.edition.clone());
     }
@@ -189,6 +192,10 @@ fn join(
         stream: line.try_clone()?,
     });
     own.send(own.edition.clone());
+    let marks = own.keeper.read();
+    if own.edition.is_some() && marks != own.marks {
+        own.send(written(&marks));
+    }
     drop(own);
     let (shared, asked) = (shared.clone(), asked.clone());
     thread::spawn(move || {

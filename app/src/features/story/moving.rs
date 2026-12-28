@@ -1,6 +1,6 @@
 use gpui::{
-    Context, Div, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, ScrollDelta,
-    ScrollEvent, Stateful, Window, div, prelude::*,
+    Bounds, Context, Div, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels,
+    ScrollDelta, ScrollEvent, Stateful, Window, div, prelude::*,
 };
 
 use super::Story;
@@ -8,6 +8,24 @@ use super::place::Place;
 use crate::features::theme::Theme;
 
 impl Story {
+    pub(super) fn measure(
+        &mut self,
+        room: Bounds<Pixels>,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.view.room == room {
+            return;
+        }
+        let first = !self.view.measured();
+        self.view.room = room;
+        if let Some(here) = self.here(cx).filter(|_| first) {
+            self.view.uncover(self.maps.drawn(), &here);
+        }
+        let own = cx.entity().downgrade();
+        window.on_next_frame(move |_, cx| drop(own.update(cx, |_, cx| cx.notify())));
+    }
+
     fn place(&self) -> Option<Place> {
         let drawn = self.maps.drawn()?;
         Some(self.view.at(&drawn.chart))

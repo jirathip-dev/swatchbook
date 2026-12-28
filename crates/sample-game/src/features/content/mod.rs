@@ -1,3 +1,7 @@
+#[cfg(feature = "dev")]
+mod cards;
+#[cfg(feature = "dev")]
+mod chapters;
 mod endings;
 #[cfg(feature = "dev")]
 mod facts;
@@ -11,6 +15,10 @@ mod talks;
 use super::look::Part;
 use super::world::{Then, When};
 
+#[cfg(feature = "dev")]
+pub(crate) use cards::CARDS;
+#[cfg(feature = "dev")]
+pub(crate) use chapters::{CHAPTERS, WANTED};
 pub(crate) use endings::ENDINGS;
 #[cfg(feature = "dev")]
 pub(crate) use facts::FACTS;
@@ -60,6 +68,24 @@ pub(crate) struct Place {
     pub(crate) lies: &'static [&'static str],
     pub(crate) roads: &'static [(&'static str, &'static [When])],
     pub(crate) look: &'static [Part],
+}
+
+#[cfg(feature = "dev")]
+#[derive(Debug)]
+pub(crate) struct Chapter {
+    pub(crate) id: &'static str,
+    pub(crate) name: &'static str,
+    pub(crate) about: &'static str,
+    pub(crate) wants: &'static str,
+    pub(crate) scenes: &'static [Scene],
+}
+
+#[cfg(feature = "dev")]
+#[derive(Debug)]
+pub(crate) struct Scene {
+    pub(crate) kind: &'static str,
+    pub(crate) name: &'static str,
+    pub(crate) note: &'static str,
 }
 
 #[cfg(feature = "dev")]

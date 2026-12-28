@@ -1,16 +1,18 @@
 #![cfg(feature = "dev")]
 
+mod cards;
 mod story;
 
 use std::collections::BTreeSet;
 use std::io::{self, Write as _};
 
 use swatchbook::{Book, Entry, Kind, Link, Links, Marks, PICTURE, TEXT, WAY};
-use swatchbook_story::{Walk, survey};
+use swatchbook_story::{Chapter, WANTS, Walk, add_cards, add_chapters, survey};
 use swatchbook_wire::{Ask, Edition};
 
 use super::content::{
-    ENDINGS, FACTS, ITEMS, Item, Line, PEOPLE, PLACES, QUESTS, Reply, TALKS, told,
+    CARDS, CHAPTERS, ENDINGS, FACTS, ITEMS, Line, PEOPLE, PLACES, QUESTS, Reply, TALKS, WANTED,
+    told,
 };
 use super::look::bytes;
 use super::world::{Then, When, World, rolls};
@@ -86,22 +88,25 @@ fn line(talk: &str, line: &Line) -> Entry {
     Entry::new(line.id).text(line.words).parts(replies)
 }
 
-pub(crate) type Words = dyn Fn(&Item) -> String;
+pub(crate) type Words = dyn Fn(&str, &str) -> String;
 
-pub(crate) fn built_in(item: &Item) -> String {
-    item.words.to_owned()
+pub(crate) fn built_in(_: &str, own: &str) -> String {
+    own.to_owned()
 }
 
 pub(crate) fn book(words: &Words) -> Book {
     let mut book = Book::default();
     things(&mut book, words);
     story(&mut book);
+    chapters(&mut book);
+    let read = |(name, own): &(&str, &str)| cards::card(name, &words(&format!("card/{name}"), own));
+    add_cards(&mut book, CARDS.iter().map(read));
     book
 }
 
 fn things(book: &mut Book, words: &Words) {
     let items = ITEMS.iter().map(|item| {
-        let words = words(item);
+        let words = words(&format!("item/{}", item.id), item.words);
         let (name, about) = told(&words);
         let entry = Entry::new(item.id).title(name).text(about);
         entry
@@ -153,13 +158,33 @@ fn things(book: &mut Book, words: &Words) {
     );
 }
 
+fn chapters(book: &mut Book) {
+    let chapters = CHAPTERS.iter().map(|own| {
+        let chapter = Chapter::new(own.id)
+            .title(own.name)
+            .text(own.about)
+            .wants(own.wants)
+            .file(file("chapters"));
+        own.scenes
+            .iter()
+            .fold(chapter, |chapter, scene| match scene.note {
+                "" => chapter.scene(scene.kind, scene.name),
+                "side" => chapter.side(scene.kind, scene.name),
+                then => chapter.only_if(scene.kind, scene.name, then),
+            })
+    });
+    add_chapters(book, chapters);
+}
+
 fn story(book: &mut Book) {
     let talks = TALKS.iter().map(|talk| {
         let place = PLACES.iter().find(|place| place.id == talk.at);
+        let wants = WANTED.iter().find(|(id, _)| *id == talk.id);
         Entry::new(talk.id)
             .title(talk.name)
             .group(place.map_or("", |place| place.name))
             .file(file("talks"))
+            .field(WANTS, wants.map_or("", |(_, wants)| *wants))
             .field("At", Link::way_from("place", talk.at))
             .field("With", Link::to("person", talk.with))
             .field("When", needs(talk.when))

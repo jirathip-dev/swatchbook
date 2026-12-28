@@ -185,15 +185,21 @@ impl Desk {
     }
 
     pub(crate) fn turn_mark(&mut self, cx: &mut Context<Self>) {
-        let Some(at) = self.at.clone() else {
-            return;
-        };
+        if let Some(at) = self.at.clone() {
+            let fine = self.state(&at) != State::Fine;
+            self.mark_as(&[at], fine, cx);
+        }
+    }
+
+    pub(crate) fn mark_as(&mut self, all: &[Reference], fine: bool, cx: &mut Context<Self>) {
         if !self.runs() {
             self.said = Some("Start the game to mark things: it keeps the marks.".to_owned());
-        } else if let Some(print) = self.prints.get(&at).copied() {
-            let fine = self.state(&at) == State::Fine;
-            let print = (!fine).then_some(print);
-            self.tell(&Mark { at, print });
+        }
+        for at in all {
+            if let Some(print) = self.prints.get(at).copied() {
+                let (at, print) = (at.clone(), fine.then_some(print));
+                self.tell(&Mark { at, print });
+            }
         }
         cx.notify();
     }

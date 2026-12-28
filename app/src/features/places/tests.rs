@@ -1,4 +1,5 @@
 use swatchbook::{Book, Entry, Kind, Link, Links};
+use swatchbook_story::{Card, Chapter, add_cards, add_chapters};
 use swatchbook_wire::Edition;
 
 use super::{Listed, Places};
@@ -132,4 +133,15 @@ fn a_game_that_names_no_place_has_nothing_to_count() {
         ..Edition::default()
     });
     assert_eq!(places, Places::default());
+}
+
+#[test]
+fn plans_and_chapters_make_no_place_look_fuller() {
+    let mut edition = edition(true);
+    let before = Places::new(&edition);
+    let goat = Card::new("goat").place("The cave");
+    add_cards(&mut edition.book, [goat]);
+    let harbour = Chapter::new("one").scene("card", "goat");
+    add_chapters(&mut edition.book, [harbour]);
+    assert_eq!(Places::new(&edition), before);
 }
