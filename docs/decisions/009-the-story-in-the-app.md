@@ -13,3 +13,7 @@
 5. **Every line can be copied.** A person points an agent at `talk/keeper/hail/light` with one click.
 6. **Starting over is a question of its own.** The walk goes back all its steps, so the game needs no second way to
    begin.
+7. **What is thin is counted, not judged.** A check finds what is broken. For what is thin, the app counts the talks, quests,
+   people and other things of each place, and puts the thinnest first. It works this out from what games already send: the
+   group of an entry, or a link without a note to a place. If at least half of the groups are also entries of one kind,
+   that kind is the places, and one with nothing in it is listed too. A kind that belongs to no place gets no column.

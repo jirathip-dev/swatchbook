@@ -53,11 +53,15 @@ In the story:
 | 1 to 9 | Choose a reply |
 | Backspace | A step back |
 | O | Back to the glance at a long story |
+| P | Count what each place has, and back to the map |
 | `/`, then Enter | Search the map |
 | C | Copy the reference of the line, or of the stop |
 
 Click a number among the facts to type another, then Enter, or Esc to leave it. A short range shows its values to pick
 from. Under a reply that rolls, pick how it ends, or click the reply to let the game roll.
+
+Count by place shows how many talks, quests, people and so on each place has, the thinnest place first. Click a number for
+its list. A game without talks shows this instead of a map.
 
 With the mouse: drag to turn, scroll to zoom, double-click for the start. On the map, drag to move, turn the wheel to
 zoom, or move two fingers. Cmd with two fingers zooms.
@@ -71,4 +75,5 @@ It is a workspace of its own, so that no game ever builds GPUI. The normal check
 - `joining` finds the game, joins it, and joins it again. `live` asks for pictures and shows them, and
   `live/picture.rs` is the only file that knows how one reaches the screen.
 - `story` asks the game for each step of the walk. `story/maps.rs` knows which map is open, without drawing.
+- `places` works out what belongs to which place, without drawing.
 - `things`, `entry`, `gaps` and `story` are the pages. A page is a folder with a `PAGE` in its `mod.rs`: no list needs an edit.

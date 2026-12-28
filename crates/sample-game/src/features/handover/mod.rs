@@ -2,6 +2,7 @@
 
 mod story;
 
+use std::collections::BTreeSet;
 use std::io::{self, Write as _};
 
 use swatchbook::{Book, Entry, Kind, Link, Links, Marks, PICTURE, TEXT, WAY};
@@ -115,11 +116,19 @@ fn things(book: &mut Book, words: &Words) {
     let people = PEOPLE.iter().map(|person| {
         let entry = Entry::new(person.id).title(person.name).text(person.about);
         let sells = names(Link::to, "item", person.sells);
+        let talks = TALKS.iter().filter(|talk| talk.with == person.id);
+        let met: BTreeSet<_> = talks.map(|talk| talk.at).collect();
         entry
             .drawn(!person.look.is_empty())
             .made_of(&bytes(person.look))
             .file(file("people"))
             .field("Sells", sells)
+            .field(
+                "Met at",
+                met.iter()
+                    .map(|at| Link::to("place", at))
+                    .collect::<Links>(),
+            )
     });
     book.add(
         Kind::new("person", "People").expects([TEXT, PICTURE]),
@@ -146,8 +155,10 @@ fn things(book: &mut Book, words: &Words) {
 
 fn story(book: &mut Book) {
     let talks = TALKS.iter().map(|talk| {
+        let place = PLACES.iter().find(|place| place.id == talk.at);
         Entry::new(talk.id)
             .title(talk.name)
+            .group(place.map_or("", |place| place.name))
             .file(file("talks"))
             .field("At", Link::way_from("place", talk.at))
             .field("With", Link::to("person", talk.with))

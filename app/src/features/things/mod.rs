@@ -8,6 +8,7 @@ use super::bits::chip;
 use super::desk::{Desk, Sheet};
 use super::entry;
 use super::live::Live;
+use super::places::Listed;
 use super::search::{Only, Row, Search, step};
 use super::theme::Theme;
 use super::typing::Typing;
@@ -36,6 +37,7 @@ pub(crate) struct Things {
     scroll: UniformListScrollHandle,
     rows: Vec<Row>,
     shown: Option<Reference>,
+    listed: Option<Listed>,
 }
 
 impl Things {
@@ -46,6 +48,7 @@ impl Things {
         let typing = cx.new(|cx| Typing::new("Search", cx));
         cx.observe(&desk, |things, _, cx| {
             things.live.update(cx, |_, cx| cx.notify());
+            things.follow(cx);
             cx.notify();
         })
         .detach();
@@ -63,7 +66,41 @@ impl Things {
             scroll: UniformListScrollHandle::new(),
             rows: Vec::new(),
             shown: None,
+            listed: None,
         }
+    }
+
+    fn follow(&mut self, cx: &mut Context<Self>) {
+        let listed = self.desk.read(cx).listed.clone();
+        if self.listed != listed {
+            if listed.is_some() {
+                self.search = Search::default();
+                self.typing.update(cx, Typing::clear);
+            }
+            self.listed = listed;
+        }
+    }
+
+    fn unlist(&self, cx: &mut Context<Self>) {
+        self.desk.update(cx, |desk, cx| {
+            desk.listed = None;
+            cx.notify();
+        });
+    }
+
+    fn listed(&self, theme: &Theme, cx: &Context<Self>) -> Option<impl IntoElement + use<>> {
+        let listed = self.listed.as_ref()?;
+        let desk = self.desk.read(cx);
+        let place = desk.places.place(&listed.place)?;
+        let mut kinds = desk.edition.book.kinds();
+        let kind = kinds.find(|kind| kind.id == listed.kind)?;
+        let words = format!("{}: {}   \u{d7}", place.name, kind.title);
+        let chip = chip("listed", words, true, theme);
+        Some(
+            div()
+                .flex()
+                .child(chip.on_click(cx.listener(|things, _, _, cx| things.unlist(cx)))),
+        )
     }
 
     fn key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
@@ -115,6 +152,7 @@ impl Things {
         let all = chip("all", "All", self.search.kind.is_none(), theme);
         kinds = kinds.child(all.on_click(cx.listener(|things, _, _, cx| {
             things.search.kind = None;
+            things.unlist(cx);
             cx.notify();
         })));
         for (n, kind) in self.desk.read(cx).edition.book.kinds().enumerate() {
@@ -123,6 +161,7 @@ impl Things {
             let one = chip(("kind", n), kind.title.clone(), on, theme);
             kinds = kinds.child(one.on_click(cx.listener(move |things, _, _, cx| {
                 things.search.kind = (!on).then(|| id.clone());
+                things.unlist(cx);
                 cx.notify();
             })));
         }
@@ -152,6 +191,7 @@ impl Things {
             .flex_col()
             .gap_2()
             .text_size(rems(0.9))
+            .children(self.listed(theme, cx))
             .child(kinds)
             .child(states)
     }

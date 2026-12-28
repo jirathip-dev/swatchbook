@@ -7,6 +7,7 @@ use swatchbook_link::{Found, Joined};
 use swatchbook_wire::{Edition, Mark, Message, Walked};
 
 use super::live::Slot;
+use super::places::{Listed, Places};
 use super::search::{Index, index};
 use super::{PAGES, things};
 
@@ -40,6 +41,8 @@ pub(crate) struct Desk {
     pub(crate) joined: Option<Joined>,
     pub(crate) slot: Arc<Slot>,
     pub(crate) go: Option<String>,
+    pub(crate) places: Places,
+    pub(crate) listed: Option<Listed>,
     pub(crate) count_of_editions: u64,
     past: Vec<Reference>,
     prints: BTreeMap<Reference, Print>,
@@ -51,6 +54,7 @@ impl Desk {
     pub(crate) fn take(&mut self, edition: Edition) {
         self.gaps = edition.book.gaps();
         self.index = index(&edition.book);
+        self.places = Places::new(&edition);
         let prints = self.index.keys().filter_map(|at| {
             let print = edition.book.print(at, &self.gaps)?;
             Some((at.clone(), print))
@@ -62,6 +66,8 @@ impl Desk {
         let kept = |at: &Reference| same && self.prints.contains_key(at);
         self.past.retain(kept);
         self.at = self.at.take().filter(kept);
+        let known = |listed: &Listed| same && self.places.place(&listed.place).is_some();
+        self.listed = self.listed.take().filter(known);
         self.look();
         self.arrive();
     }
@@ -148,6 +154,18 @@ impl Desk {
             }
             self.page = page;
             cx.notify();
+        }
+    }
+
+    pub(crate) fn list(&mut self, listed: Listed, cx: &mut Context<Self>) {
+        let place = self.places.place(&listed.place);
+        let all = place.and_then(|place| place.of(&listed.kind));
+        let mut own = self.edition.book.of(&listed.kind).map(|(at, _)| at);
+        let first = own.find(|at| all.is_some_and(|all| all.contains(at)));
+        if let Some(first) = first.cloned() {
+            drop(own);
+            self.listed = Some(listed);
+            self.open(&first, things::TITLE, cx);
         }
     }
 

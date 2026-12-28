@@ -55,7 +55,9 @@ impl Search {
             Only::Changed => desk.state(at) == State::Changed,
             Only::New => desk.state(at) == State::New,
         };
-        state && fits(desk.told(at), &self.words)
+        let listed = desk.listed.as_ref();
+        let listed = listed.is_none_or(|listed| desk.places.holds(listed, at));
+        state && listed && fits(desk.told(at), &self.words)
     }
 
     pub(crate) fn rows(&self, desk: &Desk) -> Vec<Row> {

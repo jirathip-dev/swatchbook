@@ -1,4 +1,5 @@
 mod chart;
+mod counts;
 mod dial;
 mod facts;
 mod glance;
@@ -38,7 +39,7 @@ pub(crate) const PAGE: Sheet = Sheet {
         (story.into(), focus)
     },
     count: |desk| desk.edition.map().stops.len(),
-    keys: "Arrows: move    Enter: step in    1 to 9: answer    Backspace: a step back    O: at a glance    /: search    C: copy",
+    keys: "Arrows: move    Enter: step in    1 to 9: answer    Backspace: a step back    O: at a glance    P: count by place    /: search    C: copy",
 };
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -59,6 +60,7 @@ struct Story {
     view: View,
     looked: Option<Reference>,
     hovered: Option<Reference>,
+    counting: bool,
     edition: u64,
     focus: FocusHandle,
 }
@@ -82,6 +84,7 @@ impl Story {
             view: View::default(),
             looked: None,
             hovered: None,
+            counting: false,
             edition: 0,
             focus: cx.focus_handle(),
         }
@@ -131,6 +134,7 @@ impl Story {
         let scope = self.maps.scope();
         self.maps.go(self.desk.read(cx), to);
         self.looked = None;
+        self.counting = false;
         self.changed(&scope);
         cx.notify();
     }
@@ -143,6 +147,7 @@ impl Story {
         if inside {
             return self.ask(&Ask::Choose(at.clone()), cx);
         }
+        self.counting = false;
         let scope = self.maps.scope();
         self.maps.reveal(self.desk.read(cx), at);
         self.changed(&scope);
@@ -187,16 +192,40 @@ impl Story {
         }
     }
 
+    fn counts(&self, cx: &gpui::App) -> bool {
+        let known = !self.desk.read(cx).places.all.is_empty();
+        let inside = matches!(self.maps.scope(), Scope::Inside(_));
+        known && !inside && (self.counting || self.maps.map.stops.is_empty())
+    }
+
+    fn count(&mut self, cx: &mut Context<Self>) {
+        self.counting = !self.counting;
+        cx.notify();
+    }
+
     fn top(&self, cx: &Context<Self>) -> Div {
         let theme = Theme::of(cx);
         let scope = self.maps.scope();
         let mut top = div().flex_none().h(rems(2.1)).flex().items_center().gap_2();
         let inside = matches!(scope, Scope::Inside(_));
+        let counts = self.counts(cx);
         if self.maps.long() && !inside {
-            let glance = chip("glance", "At a glance", scope == Scope::Glance, &theme).flex_none();
+            let glance = chip(
+                "glance",
+                "At a glance",
+                scope == Scope::Glance && !counts,
+                &theme,
+            )
+            .flex_none();
             top = top.child(glance.on_click(cx.listener(|story, _, _, cx| story.go(None, cx))));
         }
+        let known = !self.desk.read(cx).places.all.is_empty();
+        if !inside && known && !self.maps.map.stops.is_empty() {
+            let count = chip("count", "Count by place", counts, &theme).flex_none();
+            top = top.child(count.on_click(cx.listener(|story, _, _, cx| story.count(cx))));
+        }
         let words = match &scope {
+            _ if counts => "The thinnest place first. Click a number for its list.".to_owned(),
             Scope::Glance => String::new(),
             Scope::Group(name) => name.clone(),
             Scope::Whole => "The whole story".to_owned(),
@@ -206,10 +235,13 @@ impl Story {
             .child(div().min_w_0().truncate().child(words))
             .child(div().flex_1());
         let search = div().w(rems(15.0)).flex_none().child(self.typing.clone());
-        top.when(!inside, |top| top.child(search))
+        top.when(!inside && !counts, |top| top.child(search))
     }
 
     fn map(&self, cx: &mut Context<Self>) -> AnyElement {
+        if self.counts(cx) {
+            return counts::show(self, cx);
+        }
         let look = self.looks(cx);
         match self.maps.drawn() {
             Some(drawn) => chart::show(self, drawn, &look, cx),
@@ -222,6 +254,7 @@ impl Render for Story {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.view.unit = f32::from(window.rem_size()) / 16.0;
         let theme = Theme::of(cx);
+        let story = !self.maps.map.stops.is_empty() || self.desk.read(cx).edition.walked.is_some();
         let side = div()
             .w(rems(22.0))
             .flex_none()
@@ -245,6 +278,6 @@ impl Render for Story {
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::key))
             .child(map)
-            .child(side)
+            .when(story, |page| page.child(side))
     }
 }

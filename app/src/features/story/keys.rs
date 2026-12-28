@@ -68,6 +68,7 @@ impl Story {
             "/" => self.typing.focus_handle(cx).focus(window, cx),
             "backspace" => self.ask(&Ask::Back, cx),
             "o" => self.go(None, cx),
+            "p" => self.count(cx),
             "c" => {
                 if let Some(at) = self.here(cx) {
                     self.desk.update(cx, |desk, cx| desk.copy(&at, cx));

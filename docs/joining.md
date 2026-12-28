@@ -113,6 +113,8 @@ One kind at a time, from the types that the game already loads. The sample game 
 - **Where ways begin.** At every entry with `start(true)`, and at **every entry of a kind that does not expect `WAY`**. So
   if people don't expect it, all people count as reached, and so does what they sell. If a list of lost things looks too
   short, let more kinds expect `WAY`, and mark the real start.
+- **Places.** Say with `Entry::group` which place or chapter a thing belongs to, or give it a field with a plain link to
+  the place, such as "Found in". The app then counts what each place has, the thinnest first. This works without talks too.
 - **What a kind expects.** Say only what every entry of the kind should have. If nearly all of them show a gap, the kind
   expects too much. Leave `PICTURE` out until the game draws that kind (step 5).
 - **Files.** `file` says where the entry is written, so that whoever gets the reference knows where to look.
@@ -298,6 +300,53 @@ impl World for Tale {
 - A click on the reply lets the game roll. If the game copies its dice with the rest, a step back and the same reply roll
   the same again. Give it fresh dice if it should differ.
 - The survey tries every outcome.
+
+**If nobody can set the game's dice,** let `choose_as` look ahead: throw the game's own dice on a copy, until the roll ends
+as the person picked.
+
+```rust
+use swatchbook::Reference;
+
+#[derive(Clone)]
+struct Tale {
+    dice: u64,
+    ended: &'static str,
+}
+
+impl Tale {
+    fn throw(&mut self) -> u64 {
+        self.dice = self.dice.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+        (self.dice >> 33) % 20
+    }
+    fn choose(&mut self, _: &Reference) -> Option<Reference> {
+        self.ended = if self.throw() == 19 { "win" } else { "lose" };
+        None
+    }
+    fn choose_as(&mut self, at: &Reference, outcome: &str) -> Option<Reference> {
+        let mut ahead = self.clone();
+        for _ in 0..500 {
+            let mut tried = ahead.clone();
+            let to = tried.choose(at);
+            if tried.ended == outcome {
+                *self = tried;
+                return to;
+            }
+            ahead.throw();
+        }
+        self.choose(at)
+    }
+}
+
+let mut tale = Tale { dice: 1, ended: "" };
+for outcome in ["win", "lose", "win"] {
+    tale.choose_as(&Reference::near("talk", "keeper/hail/dice"), outcome);
+    assert_eq!(tale.ended, outcome);
+}
+```
+
+The limit keeps the game from looking for ever for an end that can't come. After it, the game rolls as always, and may
+end otherwise than the person picked. So choose it high enough: with one chance in twenty, 500 throws almost never miss.
+Name only outcomes that can happen now.
 
 ## 7. Show a changed file at once
 
