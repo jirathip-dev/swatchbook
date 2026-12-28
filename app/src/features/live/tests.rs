@@ -36,7 +36,7 @@ fn a_zoom_stays_within_reason() {
 fn a_window_that_comes_back_shows_a_fresh_picture_at_once() {
     let after = Duration::from_millis;
     let mut pace = Pace::default();
-    pace.paint(0, after(900));
+    pace.paint(None, after(900));
     for _ in 0..2 {
         pace.ask(after(900));
     }
@@ -45,7 +45,7 @@ fn a_window_that_comes_back_shows_a_fresh_picture_at_once() {
         assert!(pace.pause(active, false, after(900)).is_some());
     }
 
-    pace.paint(1, after(60_000));
+    pace.paint(Some(1), after(60_000));
     assert!(pace.may_ask());
     pace.ask(after(60_000));
     for active in [true, false] {
@@ -56,11 +56,11 @@ fn a_window_that_comes_back_shows_a_fresh_picture_at_once() {
 
 #[test]
 fn a_window_in_the_back_that_is_painted_stays_calm() {
-    let mut pace = Pace::default();
+    let (mut pace, mut number) = (Pace::default(), None);
     for half in 2..20 {
         let now = Duration::from_millis(500 * half);
-        pace.paint(1, now);
-        pace.ask(now);
+        pace.paint(number, now);
+        number = Some(pace.ask(now));
         assert_eq!(
             pace.pause(false, false, now),
             Some(Duration::from_millis(500))
@@ -79,7 +79,18 @@ fn of_many_pictures_that_came_only_the_last_is_shown() {
             pixels: vec![0; 4],
         });
     }
-    let (came, picture) = slot.take();
-    assert_eq!((came, picture.map(|own| own.number)), (10, Some(10)));
-    assert!(slot.take().1.is_none());
+    assert_eq!(slot.take().map(|own| own.number), Some(10));
+    assert!(slot.take().is_none());
+}
+
+#[test]
+fn a_picture_answers_the_requests_before_it_too() {
+    let now = Duration::from_millis(10);
+    let mut pace = Pace::default();
+    pace.ask(now);
+    let newest = pace.ask(now);
+    assert!(!pace.may_ask());
+    pace.paint(Some(newest), now);
+    pace.ask(now);
+    assert!(pace.may_ask());
 }

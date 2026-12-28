@@ -24,6 +24,7 @@ while let Some(asked) = host.asked() {
 
 - Do this in developer builds only.
 - Nothing here makes the game wait: the connection has threads of its own.
+- Of several views of one thing that wait, the game gets only the newest. Steps in the story all come, in order.
 - Call `show` again when the content has changed. The app takes over the new edition.
 - `picture` takes the pixels of the size that the view asks for. Other sizes are dropped.
 - The marks live in the file that `marks` names, in the game's repo. Give git the line `book.marks merge=union`.

@@ -1,9 +1,10 @@
 mod marks;
+mod waiting;
 
 use std::io;
 use std::net::{Shutdown, TcpListener, TcpStream};
 use std::path::PathBuf;
-use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
@@ -13,12 +14,13 @@ use swatchbook_wire::{Ask, Edition, Frame, Mark, Message, View, Walked, hear, pa
 use crate::features::greet::answer;
 use crate::features::home::{Found, Home};
 use marks::Keeper;
+use waiting::Waiting;
 
 /// The game's side of the connection. It listens on this computer only, and never makes the game wait.
 #[derive(Debug)]
 pub struct Host {
     note: Found,
-    asked: Receiver<Asked>,
+    asked: Arc<Waiting>,
     shared: Arc<Mutex<Shared>>,
     door: Option<JoinHandle<()>>,
 }
@@ -72,8 +74,8 @@ impl Host {
         let door = TcpListener::bind(("127.0.0.1", 0))?;
         let note = home.leave(name, door.local_addr()?.port())?;
         let shared = Arc::new(Mutex::new(Shared::default()));
-        let (send, asked) = mpsc::channel();
-        let (own, theirs) = (shared.clone(), note.clone());
+        let asked = Arc::new(Waiting::default());
+        let (own, theirs, send) = (shared.clone(), note.clone(), asked.clone());
         let door = thread::spawn(move || welcome(&door, &theirs, &own, &send));
         Ok(Self {
             note,
@@ -102,13 +104,13 @@ impl Host {
     /// The next thing that the app wants, if there is one. Ask until there is none, once a frame.
     #[must_use]
     pub fn asked(&self) -> Option<Asked> {
-        self.asked.try_recv().ok()
+        self.asked.next()
     }
 
     /// Waits for the next thing that the app wants. For a game that has nothing else to do.
     #[must_use]
     pub fn wait(&self, longest: Duration) -> Option<Asked> {
-        self.asked.recv_timeout(longest).ok()
+        self.asked.wait(longest)
     }
 
     pub fn walked(&self, walked: &Walked) {
@@ -146,7 +148,7 @@ impl Drop for Host {
     }
 }
 
-fn welcome(door: &TcpListener, note: &Found, shared: &Arc<Mutex<Shared>>, asked: &Sender<Asked>) {
+fn welcome(door: &TcpListener, note: &Found, shared: &Arc<Mutex<Shared>>, asked: &Arc<Waiting>) {
     for line in door.incoming() {
         if lock(shared).closed {
             return;
@@ -161,7 +163,7 @@ fn join(
     mut line: TcpStream,
     note: &Found,
     shared: &Arc<Mutex<Shared>>,
-    asked: &Sender<Asked>,
+    asked: &Arc<Waiting>,
 ) -> io::Result<()> {
     line.set_read_timeout(Some(PATIENCE))?;
     line.set_write_timeout(Some(PATIENCE))?;
@@ -197,12 +199,14 @@ fn join(
     Ok(())
 }
 
-fn listen(line: &mut TcpStream, shared: &Mutex<Shared>, asked: &Sender<Asked>) -> Option<()> {
+fn listen(line: &mut TcpStream, shared: &Mutex<Shared>, asked: &Arc<Waiting>) -> Option<()> {
     let heard = hear(line).ok()?;
     if let Some(ask) = heard.read::<Ask>() {
-        asked.send(Asked::Walk(ask.ok()?)).ok()
+        asked.put(Asked::Walk(ask.ok()?));
+        Some(())
     } else if let Some(view) = heard.read::<View>() {
-        asked.send(Asked::View(view.ok()?)).ok()
+        asked.put(Asked::View(view.ok()?));
+        Some(())
     } else if let Some(mark) = heard.read::<Mark>() {
         let shared = lock(shared);
         match shared.keeper.keep(mark.ok()?) {

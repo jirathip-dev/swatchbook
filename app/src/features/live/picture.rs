@@ -11,13 +11,7 @@ pub(crate) struct Picture {
 }
 
 #[derive(Default)]
-struct Latest {
-    picture: Option<Picture>,
-    came: u32,
-}
-
-#[derive(Default)]
-pub(crate) struct Slot(Mutex<Latest>);
+pub(crate) struct Slot(Mutex<Option<Picture>>);
 
 pub(super) fn turned(mut pixels: Vec<u8>) -> Vec<u8> {
     for [red, _, blue, _] in pixels.as_chunks_mut::<4>().0 {
@@ -34,17 +28,16 @@ impl Slot {
         };
         let image = RenderImage::new([image::Frame::new(buffer)]);
         let mut latest = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        latest.came += 1;
-        latest.picture = Some(Picture {
+        *latest = Some(Picture {
             at: frame.at,
             number: frame.number,
             image: Arc::new(image),
         });
     }
 
-    pub(super) fn take(&self) -> (u32, Option<Picture>) {
+    pub(super) fn take(&self) -> Option<Picture> {
         let mut latest = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        (std::mem::take(&mut latest.came), latest.picture.take())
+        latest.take()
     }
 }
 

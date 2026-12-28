@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-const AHEAD: u32 = 2;
+const AHEAD: u64 = 2;
 const LIVELY: Duration = Duration::from_millis(700);
 const CALM: Duration = Duration::from_millis(40);
 const AWAY: Duration = Duration::from_millis(500);
@@ -9,7 +9,8 @@ const HIDDEN: Duration = Duration::from_secs(1);
 
 #[derive(Default)]
 pub(super) struct Pace {
-    open: u32,
+    number: u64,
+    answered: u64,
     asked: Duration,
     moved: Duration,
     painted: Duration,
@@ -21,24 +22,25 @@ impl Pace {
         self.moved = now;
     }
 
-    pub(super) fn paint(&mut self, came: u32, now: Duration) {
+    pub(super) fn paint(&mut self, came: Option<u64>, now: Duration) {
         if now.saturating_sub(self.painted) > HIDDEN {
             self.back = now;
         }
         self.painted = now;
-        self.open = self.open.saturating_sub(came);
+        self.answered = self.answered.max(came.unwrap_or(0));
         if now.saturating_sub(self.asked) > LOST {
-            self.open = 0;
+            self.answered = self.number;
         }
     }
 
     pub(super) fn may_ask(&self) -> bool {
-        self.open < AHEAD
+        self.number.saturating_sub(self.answered) < AHEAD
     }
 
-    pub(super) fn ask(&mut self, now: Duration) {
-        self.open += 1;
+    pub(super) fn ask(&mut self, now: Duration) -> u64 {
+        self.number += 1;
         self.asked = now;
+        self.number
     }
 
     pub(super) fn pause(&self, active: bool, empty: bool, now: Duration) -> Option<Duration> {

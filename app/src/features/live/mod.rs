@@ -54,7 +54,6 @@ pub(crate) struct Live {
     slot: Arc<Slot>,
     at: Option<Reference>,
     eye: Eye,
-    number: u64,
     born: Instant,
     pace: Pace,
     shown: Option<Picture>,
@@ -69,7 +68,6 @@ impl Live {
             slot,
             at: None,
             eye: FIRST,
-            number: 0,
             born: Instant::now(),
             pace: Pace::default(),
             shown: None,
@@ -97,7 +95,8 @@ impl Live {
     }
 
     fn receive(&mut self, window: &mut Window) {
-        let (came, picture) = self.slot.take();
+        let picture = self.slot.take();
+        let came = picture.as_ref().map(|picture| picture.number);
         self.pace.paint(came, self.born.elapsed());
         let picture = picture.filter(|picture| Some(&picture.at) == self.at.as_ref());
         if let Some(picture) = picture
@@ -122,11 +121,10 @@ impl Live {
         if size.contains(&0) {
             return;
         }
-        self.number += 1;
-        self.pace.ask(self.born.elapsed());
+        let number = self.pace.ask(self.born.elapsed());
         let view = View {
             at,
-            number: self.number,
+            number,
             size,
             turn: self.eye.turn,
             tilt: self.eye.tilt,

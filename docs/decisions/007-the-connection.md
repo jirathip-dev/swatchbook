@@ -20,6 +20,9 @@
 7. **Changed content comes as a whole new edition.** Sending only the difference would need a second format, and a book of
    a thousand entries takes a few milliseconds. `Watch` tells the game when its files have changed and settled. It
    compares times and sizes of files, since `std` has nothing that the system calls when a file changes.
+8. **Of several views of one thing, the game draws only the newest.** A game often stands still while the app covers its
+   window, and the app goes on asking. When the game goes on, it draws each thing once. Steps in the story all stay, in
+   their order. So a picture answers every request before it, and the app counts by its number.
 
 ## What we measured
 

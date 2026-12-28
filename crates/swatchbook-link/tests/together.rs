@@ -157,3 +157,48 @@ fn the_note_of_a_game_that_crashed_is_taken_away() -> io::Result<()> {
     assert_eq!(home.games()?, []);
     fs::remove_dir_all(folder)
 }
+
+fn looks_at(name: &str, number: u64) -> View {
+    View {
+        at: Reference::near("item", name),
+        number,
+        size: [1, 1],
+        turn: 0.0,
+        tilt: 0.0,
+        zoom: 1.0,
+    }
+}
+
+#[test]
+fn a_game_that_stood_still_draws_each_thing_once_and_forgets_no_step() -> io::Result<()> {
+    let (folder, home) = home("still");
+    let host = Host::open_in(&home, "A quiet night")?;
+    let (joined, news) = join(&home)?;
+    let Ok(mut joined) = joined else {
+        return Err(io::ErrorKind::ConnectionRefused.into());
+    };
+    for number in 1..=1000 {
+        joined.tell(&looks_at("oil-lamp", number));
+        match number {
+            300 => joined.tell(&Ask::Back),
+            500 => joined.tell(&looks_at("wick", 5000)),
+            700 => joined.tell(&Ask::StartOver),
+            _ => {}
+        }
+    }
+    joined.tell(&Mark {
+        at: Reference::near("item", "oil-lamp"),
+        print: None,
+    });
+    assert!(news.recv_timeout(LONG).is_ok(), "the game heard it all");
+
+    let asked: Vec<_> = std::iter::from_fn(|| host.asked()).collect();
+    let expected = [
+        Asked::View(looks_at("oil-lamp", 1000)),
+        Asked::Walk(Ask::Back),
+        Asked::View(looks_at("wick", 5000)),
+        Asked::Walk(Ask::StartOver),
+    ];
+    assert_eq!(asked, expected);
+    fs::remove_dir_all(folder)
+}
