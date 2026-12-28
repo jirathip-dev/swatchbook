@@ -41,6 +41,8 @@ use swatchbook::{Book, Entry, Kind, Link, PICTURE, TEXT};
 use swatchbook_link::{Asked, Host};
 use swatchbook_wire::Edition;
 
+const MARKS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/book.marks");
+
 fn edition() -> Edition {
     let lamp = Entry::new("oil-lamp")
         .title("Oil lamp")
@@ -55,7 +57,7 @@ fn edition() -> Edition {
 }
 
 fn main() -> std::io::Result<()> {
-    let host = Host::open("A quiet night")?.marks("book.marks");
+    let host = Host::open("A quiet night")?.marks(MARKS);
     host.show(&mut edition());
     loop {
         if let Some(Asked::View(view)) = host.wait(Duration::from_millis(200)) {
@@ -69,7 +71,34 @@ fn main() -> std::io::Result<()> {
 
 Run it, and the app shows both things, the link between them, and one gap: the jar of oil has no words yet.
 
-In a game with a window, don't wait. Ask `host.asked()` in the frame loop until it gives nothing.
+In a real game there are two places for this loop:
+
+- **A thread of its own.** This is the simpler one, and the game never waits. The thread owns the `Host`, the content, the
+  walk of step 6, and what it draws with: a second device that draws to a texture, with no window.
+- **The frame loop.** Ask `host.asked()` until it gives nothing, once a frame. Choose this if the pictures need what the
+  game has already loaded. The game then draws them between its own frames, and none while it stands still.
+
+```rust,no_run
+use std::{io, thread, time::Duration};
+use swatchbook_link::{Asked, Host};
+use swatchbook_wire::Edition;
+
+fn open_book() -> io::Result<()> {
+    let host = Host::open("A quiet night")?;
+    thread::spawn(move || {
+        // Make the device that draws, and read the content, here.
+        host.show(&mut Edition::default());
+        loop {
+            if let Some(Asked::View(view)) = host.wait(Duration::from_millis(200)) {
+                println!("Draw {} here, and answer with `host.picture`", view.at);
+            }
+        }
+    });
+    Ok(())
+}
+```
+
+The thread ends with the game. The app then sees that the game is gone, and tidies up after it.
 
 ## 4. Add the rest of the content
 
@@ -81,12 +110,15 @@ One kind at a time, from the types that the game already loads. The sample game 
   finds those that lead nowhere.
 - **Ways.** Use `Link::way_to` when the player comes to a thing through it, and let the kind expect `WAY`. The app then
   lists what no player can ever reach.
+- **Where ways begin.** At every entry with `start(true)`, and at **every entry of a kind that does not expect `WAY`**. So
+  if people don't expect it, all people count as reached, and so does what they sell. If a list of lost things looks too
+  short, let more kinds expect `WAY`, and mark the real start.
 - **What a kind expects.** Say only what every entry of the kind should have. If nearly all of them show a gap, the kind
-  expects too much.
+  expects too much. Leave `PICTURE` out until the game draws that kind (step 5).
 - **Files.** `file` says where the entry is written, so that whoever gets the reference knows where to look.
 
-`Host::marks` names the file for what a person has marked as fine. Keep it in the game's repo, with this line in
-`.gitattributes`:
+`Host::marks` names the file for what a person has marked as fine. Keep it in the game's repo. Give a full path, as in step
+3: another one depends on the folder that the game was started from. Put this line in `.gitattributes`:
 
 ```text
 book.marks merge=union
@@ -97,6 +129,28 @@ book.marks merge=union
 A `View` says which entry, how large, and from where: its turn, tilt and zoom. Draw that one thing with the game's own
 renderer into a texture, read it back, and give the pixels to `Host::picture`, row by row, four bytes a point: red,
 green, blue, alpha.
+
+**What turns is the thing, not the camera.** With `turn` and `tilt` at 0, the camera looks at its front, level with its
+middle. The thing first turns about its own height, then it tips. Angles are in radians.
+
+| When this grows | You see |
+|---|---|
+| `turn` | Its front goes to the right |
+| `tilt` | Its front goes down, and more of its top shows. From -1.5 to 1.5 |
+| `zoom` | It gets larger. At 1 all of it fits, from every side |
+
+If moving the camera is easier, put it here, looking at the middle of the thing. This is for `y` up, the front facing `+z`,
+and `x` to the right as you look at the front:
+
+```rust
+fn camera(turn: f32, tilt: f32, distance: f32) -> [f32; 3] {
+    [-turn.sin() * tilt.cos(), tilt.sin(), turn.cos() * tilt.cos()].map(|part| part * distance)
+}
+
+assert_eq!(camera(0.0, 0.0, 3.0), [0.0, 0.0, 3.0]);
+```
+
+Let the light stay with the camera, so that every side can be seen.
 
 - Say `drawn(true)` only for what the game can really draw. The app lists the rest as gaps.
 - Give the model's bytes to `made_of`, so that a changed model takes the "fine" mark away.
@@ -117,9 +171,133 @@ Then keep a `Walk`, and answer with it. This is all, as in
 Some(Asked::Walk(ask)) => host.walked(&ask.answer(&mut walk, &edition.book)),
 ```
 
-- Name the kinds that hold talks in `Edition::talks`, and those that also belong on the map in `Edition::more`.
+- Name the kinds that a person can step into in `Edition::talks`, and those that also belong on the map in
+  `Edition::more`.
 - Fill `Edition::walked` before the first `show`, with `Ask::Tell`. Then the app knows where the story begins.
+- Say with `Fact::most` how high a number can go. A person can only set it up to there.
+- `Fact::of` can name any entry or a part of one: a fact, an item that is carried, or `person/keeper/trust`. If the book
+  has it, the app shows its title. If not, it shows the last word after the name of the whole, such as "Maud: trust". It
+  puts the numbers of one kind together.
 - For a long story, give each talk its chapter or place with `Entry::group`. The app then begins with a glance at all.
+
+### If most talks look shut
+
+The app offers every talk of the story, and asks `open` for each. A game often opens a talk only where the party stands.
+Then most look shut, though a player could walk there. So let `open` ask whether the party **can come** to the place, and
+let `choose` **take it there** first. The sample game does both, with `reaches` in `open`.
+
+### If the game holds its own open talk
+
+Many games know which talk is open, and shut all others until it ends. The walk must stay in step with that:
+
+| What happens | What the walk calls | What the game does |
+|---|---|---|
+| A person leaves a talk half way | `leave` | Closes its talk. Otherwise every later talk stays shut |
+| A person changes a number inside a talk | `set`, then `resume` with the line | Is at that line again, so that its replies can be chosen |
+
+`leave` and `resume` do nothing by themselves, which is right for a game that keeps no talk of its own.
+
+`resume` matters if `set` has to begin the story anew, because the game's rules let nobody change a number. Put the game
+back at the line without doing again what led there. If it can't jump to a line, keep the talk out of the game's state:
+`open` and `choose` get the whole reference, such as `talk/keeper/hail/light`, and it says which talk, line and reply is
+meant.
+
+### Fights and other steps that are no talk
+
+A person can step into any kind whose parts are the choices. If a fight gives a key that a talk asks for, and the fight is
+not on the map, the map has a hole there.
+
+```rust
+use swatchbook::{Book, Entry, Kind, Link, Reference};
+use swatchbook_story::{Fact, Walk, World};
+
+#[derive(Clone, Default)]
+struct Reef {
+    won: bool,
+}
+
+impl World for Reef {
+    fn open(&self, at: &Reference) -> bool {
+        at.name() != "eels" || !self.won
+    }
+    fn choose(&mut self, at: &Reference) -> Option<Reference> {
+        self.won |= at.name() == "eels/win";
+        // Stepping in stays at the fight itself, whose parts are the choices. Each of them ends it.
+        (at.name() == "eels").then(|| at.clone())
+    }
+    fn facts(&self) -> Vec<Fact> {
+        Vec::new()
+    }
+    fn set(&mut self, _: &Reference, _: i64) {}
+}
+
+let win = Entry::new("win").text("You win").field("Gives", Link::way_to("item", "reef-key"));
+let lose = Entry::new("lose").text("The eels win");
+let eels = Entry::new("eels").title("The eels").text("They are not singing now.").parts([win, lose]);
+let mut book = Book::default();
+book.add(Kind::new("fight", "Fights"), [eels]);
+
+// The same kinds go in `Edition::talks`.
+let mut walk = Walk::new(Reef::default(), ["talk", "fight"]);
+assert!(walk.choose(&Reference::near("fight", "eels")));
+assert_eq!(walk.choices(&book).len(), 2);
+assert!(walk.choose(&Reference::near("fight", "eels/win")));
+assert!(!walk.choose(&Reference::near("fight", "eels")));
+```
+
+### Numbers below 0, and replies that roll
+
+Leave these out if the story has neither. `World` then does the right thing by itself.
+
+```rust
+use swatchbook::Reference;
+use swatchbook_story::{Fact, Outcome, World};
+
+#[derive(Clone)]
+struct Tale {
+    trust: i64,
+}
+
+impl World for Tale {
+    fn open(&self, _: &Reference) -> bool {
+        true
+    }
+    fn choose(&mut self, at: &Reference) -> Option<Reference> {
+        let outcome = "win"; // The game rolls its own dice here.
+        self.choose_as(at, outcome)
+    }
+    fn facts(&self) -> Vec<Fact> {
+        vec![Fact { of: Reference::near("fact", "trust"), value: self.trust, most: 50 }]
+    }
+    fn set(&mut self, _: &Reference, value: i64) {
+        self.trust = value;
+    }
+
+    // The least value of a fact. Without this, it is 0.
+    fn least(&self, _: &Reference) -> i64 {
+        -50
+    }
+    // The ways in which a reply can end. Without this, no reply rolls.
+    fn outcomes(&self, at: &Reference) -> Vec<Outcome> {
+        if at.name() != "keeper/hail/dice" {
+            return Vec::new();
+        }
+        let outcome = |id: &str, words: &str| Outcome { id: id.to_owned(), words: words.to_owned() };
+        vec![outcome("win", "You win"), outcome("lose", "The keeper wins")]
+    }
+    // Like `choose`, but it ends as the person picked. A game with `outcomes` needs this too.
+    fn choose_as(&mut self, _: &Reference, outcome: &str) -> Option<Reference> {
+        self.trust += if outcome == "win" { -5 } else { 5 };
+        None
+    }
+}
+```
+
+- The app shows a number to click. A person types a value, or picks one if there are at most eleven, and the game gets
+  one `set` with that value.
+- A click on the reply lets the game roll. If the game copies its dice with the rest, a step back and the same reply roll
+  the same again. Give it fresh dice if it should differ.
+- The survey tries every outcome.
 
 ## 7. Show a changed file at once
 
@@ -128,13 +306,25 @@ read, say why and keep the old one. [The link crate](../crates/swatchbook-link/R
 
 ## 8. Look whether the players get it
 
-Build the game as for a release, and look for the crates:
+Look for the crates twice, first with the feature and then as for a release:
 
 ```sh
+cargo tree -p your-game --features dev | grep swatchbook
 cargo tree -p your-game | grep swatchbook
 ```
 
-It should print nothing.
+The first should list all four, and the second nothing. Without the first, an empty answer proves nothing: the name of the
+game or of the feature may be wrong. If a release turns other features on, add them to the second.
+
+## When Swatchbook changes
+
+The app and the game have to speak the same version. If they don't, the app says which side to update. For the game, move
+all four crates to the new commit. For the app, run `app/install` again. What the app kept from the last run of an older
+version is not shown, until the game has run once more.
+
+| Version | What a game has to change |
+|---|---|
+| 2 | Nothing in its code. If it wants them: numbers below 0, replies that roll, `leave` and `resume` |
 
 ## If something is wrong
 
@@ -145,4 +335,9 @@ It should print nothing.
 | It says that another app is joined | Close the other window. One app at a time |
 | An entry has no picture | Its entry needs `drawn(true)`, and the game has to answer `Asked::View` |
 | The picture stays empty | The number of bytes has to be width × height × 4, for the size in the view |
+| Every entry of a kind shows "Nothing to show" | The kind expects `PICTURE`, but the game does not draw it yet |
+| Most talks look shut | `open` asks where the party stands now, not where it can go. See step 6 |
+| After one talk was left, all others are shut | The game still holds that talk. See `leave` in step 6 |
+| After a number was changed, no reply can be chosen | The game has lost its line. See `resume` in step 6 |
+| The marks are gone, or lie in another folder | `Host::marks` got a path that is not a full one |
 | The story can't be walked | `Edition::walked` was empty, or nothing answers `Asked::Walk` |

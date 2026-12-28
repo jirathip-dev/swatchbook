@@ -3,7 +3,7 @@ use swatchbook::{Entry, Reference, Way};
 use swatchbook_story::Choice;
 use swatchbook_wire::{Ask, Walked};
 
-use super::{Story, facts, roads};
+use super::{Story, facts, outcomes, roads};
 use crate::features::bits::{button, reference, small};
 use crate::features::desk::Desk;
 use crate::features::theme::Theme;
@@ -123,6 +123,7 @@ fn reply(story: &Story, number: usize, choice: &Choice, cx: &mut Context<Story>)
         .flex_col()
         .gap_1()
         .child(act)
+        .children(outcomes::show(choice, cx))
         .children(asks.map(|words| small(words, &theme)))
         .child(copy)
 }
@@ -185,10 +186,8 @@ pub(super) fn stop(
 fn looked(story: &Story, at: &Reference, walked: &Walked, cx: &mut Context<Story>) -> Div {
     let (theme, own) = (Theme::of(cx), story.desk.clone());
     let desk = own.read(cx);
-    let open = walked
-        .choices
-        .iter()
-        .any(|choice| choice.to == *at && choice.open);
+    let choice = walked.choices.iter().find(|choice| choice.to == *at);
+    let open = choice.is_some_and(|choice| choice.open);
     let asks = desk
         .edition
         .book
@@ -214,6 +213,7 @@ fn looked(story: &Story, at: &Reference, walked: &Walked, cx: &mut Context<Story
         .child(title)
         .child(reference("copy stop", &own, at, &theme))
         .child(div().flex().flex_wrap().gap_2().child(step).child(show))
+        .children(choice.and_then(|choice| outcomes::show(choice, cx)))
         .children(asks.map(|words| small(words, &theme)));
     all.children(roads::show(story, at, cx))
 }

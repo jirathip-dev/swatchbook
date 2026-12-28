@@ -1,28 +1,31 @@
 use super::Fact;
 
+const fn switch(id: &'static str, name: &'static str) -> Fact {
+    Fact {
+        id,
+        name,
+        least: 0,
+        most: 1,
+    }
+}
+
 pub(crate) const FACTS: &[Fact] = &[
+    switch("ship-due", "The Petrel is out in the fog"),
+    switch("boat-lent", "Osk lent you the boat"),
+    switch("pim-promised", "You promised Pim to ring the bell"),
+    switch("lamp-lit", "The great lamp burns again"),
+    switch("bell-rung", "The reef bell rang all evening"),
+    switch("osk-trusts", "Osk trusts you with the cellar"),
     Fact {
-        id: "ship-due",
-        name: "The Petrel is out in the fog",
+        id: "points",
+        name: "Points with Osk",
+        least: -50,
+        most: 50,
     },
     Fact {
-        id: "boat-lent",
-        name: "Osk lent you the boat",
-    },
-    Fact {
-        id: "pim-promised",
-        name: "You promised Pim to ring the bell",
-    },
-    Fact {
-        id: "lamp-lit",
-        name: "The great lamp burns again",
-    },
-    Fact {
-        id: "bell-rung",
-        name: "The reef bell rang all evening",
-    },
-    Fact {
-        id: "osk-trusts",
-        name: "Osk trusts you with the cellar",
+        id: "thanked",
+        name: "Whom the captain thanked: 1 Maud, 2 Pim, 3 nobody",
+        least: 0,
+        most: 3,
     },
 ];

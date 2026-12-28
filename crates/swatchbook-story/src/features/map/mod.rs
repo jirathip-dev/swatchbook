@@ -103,14 +103,17 @@ impl Map {
         roads.map(stops)
     }
 
-    /// The inside of one entry: its parts, such as a talk's lines and replies.
+    /// The inside of one entry: a talk's lines and replies, or a fight and its choices.
     #[must_use]
     pub fn inside(book: &Book, entry: &Reference) -> Self {
-        let parts: Vec<_> = book.parts(entry).skip(1).collect();
+        let deep = book
+            .parts(entry)
+            .any(|(at, _)| at.whole().is_some_and(|own| own != *entry));
+        let parts: Vec<_> = book.parts(entry).skip(usize::from(deep)).collect();
         let stops: Vec<_> = parts.iter().map(|(at, _)| at.clone()).collect();
         let mut roads = Roads::default();
         for (at, part) in &parts {
-            if let Some(whole) = at.whole().filter(|whole| whole != entry) {
+            if let Some(whole) = at.whole().filter(|whole| stops.contains(whole)) {
                 roads.add(&whole, at, None);
             }
             for (_, link) in part.links() {

@@ -1,5 +1,5 @@
 use swatchbook::{Book, Reference};
-use swatchbook_story::{Choice, Fact, Walk, World};
+use swatchbook_story::{Choice, Dial, Outcome, Walk, World};
 
 use crate::{Bytes, Message, Torn, Wire};
 
@@ -12,6 +12,7 @@ pub enum Ask {
     Leave,
     Back,
     StartOver,
+    ChooseAs(Reference, String),
 }
 
 /// Where a walk is, as an app gets it after each question.
@@ -19,7 +20,7 @@ pub enum Ask {
 pub struct Walked {
     pub at: Option<Reference>,
     pub choices: Vec<Choice>,
-    pub facts: Vec<Fact>,
+    pub facts: Vec<Dial>,
     pub path: Vec<Reference>,
     pub began: bool,
 }
@@ -34,11 +35,12 @@ impl Ask {
             Self::Leave => walk.leave(),
             Self::Back => drop(walk.back()),
             Self::StartOver => walk.start_over(),
+            Self::ChooseAs(to, outcome) => drop(walk.choose_as(to, outcome)),
         }
         Walked {
             at: walk.at().cloned(),
             choices: walk.choices(book),
-            facts: walk.facts(),
+            facts: walk.dials(),
             path: walk.path().cloned().collect(),
             began: walk.began(),
         }
@@ -69,6 +71,11 @@ impl Wire for Ask {
             Self::Leave => to.push(3),
             Self::Back => to.push(4),
             Self::StartOver => to.push(5),
+            Self::ChooseAs(at, outcome) => {
+                to.push(6);
+                at.put(to);
+                outcome.put(to);
+            }
         }
     }
 
@@ -80,6 +87,7 @@ impl Wire for Ask {
             [3] => Self::Leave,
             [4] => Self::Back,
             [5] => Self::StartOver,
+            [6] => Self::ChooseAs(Wire::take(from)?, Wire::take(from)?),
             _ => return Err(Torn),
         })
     }
@@ -89,24 +97,45 @@ impl Wire for Choice {
     fn put(&self, to: &mut Vec<u8>) {
         self.to.put(to);
         self.open.put(to);
+        self.outcomes.put(to);
     }
 
     fn take(from: &mut Bytes) -> Result<Self, Torn> {
-        let (to, open) = (Wire::take(from)?, Wire::take(from)?);
-        Ok(Self { to, open })
+        Ok(Self {
+            to: Wire::take(from)?,
+            open: Wire::take(from)?,
+            outcomes: Wire::take(from)?,
+        })
     }
 }
 
-impl Wire for Fact {
+impl Wire for Outcome {
+    fn put(&self, to: &mut Vec<u8>) {
+        self.id.put(to);
+        self.words.put(to);
+    }
+
+    fn take(from: &mut Bytes) -> Result<Self, Torn> {
+        let (id, words) = (Wire::take(from)?, Wire::take(from)?);
+        Ok(Self { id, words })
+    }
+}
+
+impl Wire for Dial {
     fn put(&self, to: &mut Vec<u8>) {
         self.of.put(to);
         self.value.put(to);
+        self.least.put(to);
         self.most.put(to);
     }
 
     fn take(from: &mut Bytes) -> Result<Self, Torn> {
-        let (of, value, most) = (Wire::take(from)?, Wire::take(from)?, Wire::take(from)?);
-        Ok(Self { of, value, most })
+        Ok(Self {
+            of: Wire::take(from)?,
+            value: Wire::take(from)?,
+            least: Wire::take(from)?,
+            most: Wire::take(from)?,
+        })
     }
 }
 

@@ -39,18 +39,35 @@ pub fn survey<'a, W: World + Clone>(
         let choices = at.as_ref().map(|at| replies(book, at));
         for choice in choices.as_ref().unwrap_or(&talks) {
             if world.open(choice) {
-                let mut then = world.clone();
-                let to = then.choose(choice);
                 seen.insert(choice.clone());
-                seen.extend(to.clone());
-                next.push_back((then, to));
+                for (then, to) in ends(&world, choice) {
+                    seen.extend(to.clone());
+                    next.push_back((then, to));
+                }
             }
         }
         if at.is_some() && choices.is_none_or(|choices| choices.is_empty()) {
-            next.push_back((world, None));
+            let mut out = world;
+            out.leave();
+            next.push_back((out, None));
         }
     }
     Survey { seen, whole: true }
+}
+
+fn ends<W: World + Clone>(world: &W, choice: &Reference) -> Vec<(W, Option<Reference>)> {
+    let after = |choose: &dyn Fn(&mut W) -> Option<Reference>| {
+        let mut then = world.clone();
+        let to = choose(&mut then);
+        (then, to)
+    };
+    let outcomes = world.outcomes(choice);
+    if outcomes.is_empty() {
+        return vec![after(&|then| then.choose(choice))];
+    }
+    let each = outcomes.iter();
+    each.map(|own| after(&|then| then.choose_as(choice, &own.id)))
+        .collect()
 }
 
 impl Survey {

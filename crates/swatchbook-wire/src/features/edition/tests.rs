@@ -65,3 +65,14 @@ fn a_file_with_any_byte_changed_is_read_or_torn_but_never_worse() {
         }
     }
 }
+
+#[test]
+fn a_file_of_another_version_is_torn_and_no_crash() {
+    let file = Edition::default().file();
+    assert!(Edition::read(&file).is_ok());
+    for version in *b"013" {
+        let other = file.iter().enumerate();
+        let other = other.map(|(n, byte)| if n == 11 { version } else { *byte });
+        assert!(Edition::read(&other.collect::<Vec<_>>()).is_err());
+    }
+}

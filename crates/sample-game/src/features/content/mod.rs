@@ -5,6 +5,7 @@ mod items;
 mod people;
 mod places;
 mod quests;
+mod rolls;
 mod talks;
 
 use super::look::Part;
@@ -17,6 +18,7 @@ pub(crate) use items::ITEMS;
 pub(crate) use people::PEOPLE;
 pub(crate) use places::PLACES;
 pub(crate) use quests::QUESTS;
+pub(crate) use rolls::ROLLS;
 pub(crate) use talks::TALKS;
 
 #[derive(Debug)]
@@ -65,6 +67,8 @@ pub(crate) struct Place {
 pub(crate) struct Fact {
     pub(crate) id: &'static str,
     pub(crate) name: &'static str,
+    pub(crate) least: i64,
+    pub(crate) most: i64,
 }
 
 #[derive(Debug)]
@@ -89,6 +93,15 @@ pub(crate) struct Reply {
     pub(crate) id: &'static str,
     pub(crate) words: &'static str,
     pub(crate) when: &'static [When],
+    pub(crate) then: &'static [Then],
+    pub(crate) to: &'static str,
+}
+
+#[derive(Debug)]
+pub(crate) struct Roll {
+    pub(crate) reply: [&'static str; 3],
+    pub(crate) id: &'static str,
+    pub(crate) words: &'static str,
     pub(crate) then: &'static [Then],
     pub(crate) to: &'static str,
 }

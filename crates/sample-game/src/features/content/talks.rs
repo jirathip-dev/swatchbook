@@ -1,6 +1,6 @@
 use super::{Line, Reply, Talk};
-use crate::features::world::Then::{End, Give, Learn, Take};
-use crate::features::world::When::{Any, Has, Knows, Not};
+use crate::features::world::Then::{End, Give, Learn, Set, Take};
+use crate::features::world::When::{Any, Has, Knows, Least, Not};
 
 const fn leave(words: &'static str) -> Reply {
     Reply {
@@ -118,6 +118,31 @@ pub(crate) const TALKS: &[Talk] = &[
                         then: &[],
                         to: "cellar",
                     },
+                    Reply {
+                        id: "dice",
+                        words: "I will roll you for a jar.",
+                        when: &[
+                            Not(&Has("lamp-oil")),
+                            Least("points", 0),
+                            Not(&Least("points", 1)),
+                        ],
+                        then: &[],
+                        to: "",
+                    },
+                    Reply {
+                        id: "friend",
+                        words: "A jar for a friend?",
+                        when: &[Least("points", 40), Not(&Has("lamp-oil"))],
+                        then: &[Give("lamp-oil")],
+                        to: "sold",
+                    },
+                    Reply {
+                        id: "sorry",
+                        words: "Sorry about the dice.",
+                        when: &[Not(&Least("points", 0))],
+                        then: &[Set("points", 0)],
+                        to: "price",
+                    },
                     leave("Just looking."),
                 ],
             },
@@ -125,6 +150,16 @@ pub(crate) const TALKS: &[Talk] = &[
                 id: "sold",
                 words: "Mind the lid. It is the only thing between you and smelling of whale.",
                 replies: &[leave("Thank you, Osk.")],
+            },
+            Line {
+                id: "won",
+                words: "Take it. Those were my lucky dice, and I would like them to know I am disappointed.",
+                replies: &[leave("Better luck tomorrow.")],
+            },
+            Line {
+                id: "lost",
+                words: "Ha! Nobody has lost that well in years. Come back when you want something.",
+                replies: &[leave("I will practise.")],
             },
             Line {
                 id: "lent",
@@ -201,21 +236,21 @@ pub(crate) const TALKS: &[Talk] = &[
                     id: "light",
                     words: "Maud, and a jar of oil.",
                     when: &[Knows("lamp-lit")],
-                    then: &[End("light")],
+                    then: &[Set("thanked", 1), End("light")],
                     to: "",
                 },
                 Reply {
                     id: "bell",
                     words: "Pim, who wanted to hear a bell.",
                     when: &[Knows("bell-rung"), Knows("pim-promised")],
-                    then: &[End("bell")],
+                    then: &[Set("thanked", 2), End("bell")],
                     to: "",
                 },
                 Reply {
                     id: "nobody",
                     words: "Nobody. It was a loud night.",
                     when: &[Knows("bell-rung"), Not(&Knows("pim-promised"))],
-                    then: &[End("bell")],
+                    then: &[Set("thanked", 3), End("bell")],
                     to: "",
                 },
             ],

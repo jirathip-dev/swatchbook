@@ -1,11 +1,13 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+use std::hash::{BuildHasher, RandomState};
 
-use super::content::{ITEMS, Line, PLACES, Place, QUESTS, Reply, Step, TALKS, Talk};
+use super::content::{ITEMS, Line, PLACES, Place, QUESTS, ROLLS, Reply, Roll, Step, TALKS, Talk};
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum When {
     Knows(&'static str),
     Has(&'static str),
+    Least(&'static str, i64),
     Not(&'static Self),
     Any(&'static [Self]),
 }
@@ -13,6 +15,7 @@ pub(crate) enum When {
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum Then {
     Learn(&'static str),
+    Set(&'static str, i64),
     Give(&'static str),
     Take(&'static str),
     End(&'static str),
@@ -23,7 +26,7 @@ pub(crate) struct World {
     pub(crate) place: &'static str,
     pub(crate) talk: Option<(&'static str, &'static str)>,
     pub(crate) ending: Option<&'static str>,
-    facts: BTreeSet<&'static str>,
+    facts: BTreeMap<&'static str, i64>,
     bag: BTreeSet<&'static str>,
     taken: BTreeSet<&'static str>,
 }
@@ -34,7 +37,7 @@ impl World {
             place: "lighthouse",
             talk: None,
             ending: None,
-            facts: BTreeSet::new(),
+            facts: BTreeMap::new(),
             bag: BTreeSet::new(),
             taken: BTreeSet::new(),
         }
@@ -42,7 +45,8 @@ impl World {
 
     pub(crate) fn holds(&self, when: &[When]) -> bool {
         when.iter().all(|when| match when {
-            When::Knows(fact) => self.facts.contains(fact),
+            When::Knows(fact) => self.value(fact) > 0,
+            When::Least(fact, least) => self.value(fact) >= *least,
             When::Has(item) => self.bag.contains(item),
             When::Not(other) => !self.holds(std::slice::from_ref(*other)),
             When::Any(others) => others
@@ -54,7 +58,8 @@ impl World {
     fn happens(&mut self, then: &[Then]) {
         for then in then {
             match then {
-                Then::Learn(fact) => drop(self.facts.insert(fact)),
+                Then::Learn(fact) => self.know(fact, 1),
+                Then::Set(fact, value) => self.know(fact, *value),
                 Then::Give(item) => drop(self.bag.insert(item)),
                 Then::Take(item) => drop(self.bag.remove(item)),
                 Then::End(ending) => self.ending = Some(ending),
@@ -107,19 +112,22 @@ impl World {
         true
     }
 
-    #[cfg(feature = "dev")]
-    pub(crate) fn knows(&self, fact: &str) -> bool {
-        self.facts.contains(fact)
+    pub(crate) fn value(&self, fact: &str) -> i64 {
+        self.facts.get(fact).copied().unwrap_or(0)
     }
 
-    #[cfg(feature = "dev")]
-    pub(crate) fn know(&mut self, fact: &'static str, on: bool) {
-        change(&mut self.facts, fact, on);
+    pub(crate) fn know(&mut self, fact: &'static str, value: i64) {
+        self.facts.insert(fact, value);
+        self.facts.retain(|_, value| *value != 0);
     }
 
     #[cfg(feature = "dev")]
     pub(crate) fn carry(&mut self, item: &'static str, on: bool) {
-        change(&mut self.bag, item, on);
+        if on {
+            self.bag.insert(item);
+        } else {
+            self.bag.remove(item);
+        }
     }
 
     pub(crate) fn go(&mut self, to: &'static str) {
@@ -150,16 +158,27 @@ impl World {
     }
 
     pub(crate) fn answer(&mut self, reply: &'static Reply) {
-        if let Some((talk, _)) = self.line() {
-            self.happens(reply.then);
-            self.talk = (!reply.to.is_empty()).then_some((talk.id, reply.to));
+        let Some((talk, line)) = self.line() else {
+            return;
+        };
+        let rolls: Vec<_> = rolls([talk.id, line.id, reply.id]).collect();
+        if let Some(roll) = rolls.get(die(rolls.len())) {
+            return self.fall(roll);
+        }
+        self.happens(reply.then);
+        self.talk = (!reply.to.is_empty()).then_some((talk.id, reply.to));
+    }
+
+    pub(crate) fn fall(&mut self, roll: &'static Roll) {
+        let [talk, line, _] = roll.reply;
+        if self.talk == Some((talk, line)) {
+            self.happens(roll.then);
+            self.talk = Some((talk, roll.to));
         }
     }
 
     pub(crate) fn tasks(&self) -> impl Iterator<Item = &'static Step> {
-        let begun = QUESTS
-            .iter()
-            .filter(|quest| self.facts.contains(quest.from));
+        let begun = QUESTS.iter().filter(|quest| self.value(quest.from) > 0);
         begun.filter_map(|quest| {
             let done = |step: &&Step| self.holds(step.done);
             if quest.steps.last().is_some_and(|step| done(&step)) {
@@ -170,13 +189,13 @@ impl World {
     }
 }
 
-#[cfg(feature = "dev")]
-fn change(all: &mut BTreeSet<&'static str>, name: &'static str, on: bool) {
-    if on {
-        all.insert(name);
-    } else {
-        all.remove(name);
-    }
+pub(crate) fn rolls(reply: [&str; 3]) -> impl Iterator<Item = &'static Roll> {
+    ROLLS.iter().filter(move |roll| roll.reply == reply)
+}
+
+fn die(sides: usize) -> usize {
+    let thrown = usize::try_from(RandomState::new().hash_one(0) >> 40).unwrap_or(0);
+    thrown.checked_rem(sides).unwrap_or(0)
 }
 
 #[cfg(test)]

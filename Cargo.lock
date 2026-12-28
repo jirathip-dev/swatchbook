@@ -21,6 +21,7 @@ name = "swatchbook-link"
 version = "0.0.0"
 dependencies = [
  "swatchbook",
+ "swatchbook-story",
  "swatchbook-wire",
 ]
 

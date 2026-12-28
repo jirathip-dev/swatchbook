@@ -1,6 +1,6 @@
 use swatchbook::{Book, Reference};
 
-use crate::{Fact, World};
+use crate::{Fact, Outcome, World};
 
 /// A person's way through the story, one choice at a time, with a way back.
 #[derive(Clone, Debug)]
@@ -23,6 +23,17 @@ struct Step<W> {
 pub struct Choice {
     pub to: Reference,
     pub open: bool,
+    /// The ways it can end, if the game rolls for it.
+    pub outcomes: Vec<Outcome>,
+}
+
+/// A fact with the least and the most that a person can set it to.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Dial {
+    pub of: Reference,
+    pub value: i64,
+    pub least: i64,
+    pub most: i64,
 }
 
 impl<W: World + Clone> Walk<W> {
@@ -48,12 +59,13 @@ impl<W: World + Clone> Walk<W> {
         let all: Vec<_> = self.at().map_or_else(talks, |at| replies(book, at));
         let choice = |to| Choice {
             open: self.world.open(&to),
+            outcomes: self.world.outcomes(&to),
             to,
         };
         all.into_iter().map(choice).collect()
     }
 
-    /// Takes a choice, unless the game keeps it shut.
+    /// Takes a choice, unless the game keeps it shut. If it rolls, the game rolls.
     pub fn choose(&mut self, to: &Reference) -> bool {
         if !self.world.open(to) {
             return false;
@@ -63,22 +75,56 @@ impl<W: World + Clone> Walk<W> {
         true
     }
 
+    /// Takes a choice that rolls, and lets it end like this. It refuses an outcome that the game does not name.
+    pub fn choose_as(&mut self, to: &Reference, outcome: &str) -> bool {
+        let known = self.world.outcomes(to);
+        if !self.world.open(to) || known.iter().all(|own| own.id != outcome) {
+            return false;
+        }
+        self.keep(Some(to.clone()));
+        self.at = self.world.choose_as(to, outcome);
+        true
+    }
+
     /// Leaves a talk where it is, or an ending.
     pub fn leave(&mut self) {
         if self.at.is_some() {
             self.keep(None);
+            self.world.leave();
             self.at = None;
         }
     }
 
-    /// Changes what the story remembers, to see what it opens.
+    /// Changes what the story remembers, to see what it opens. The walk stays on its line.
     pub fn set(&mut self, of: &Reference, value: i64) {
         self.keep(None);
         self.world.set(of, value);
+        if let Some(at) = &self.at {
+            self.world.resume(at);
+        }
     }
 
     pub fn facts(&self) -> Vec<Fact> {
         self.world.facts()
+    }
+
+    /// The facts, one kind after another, with how far each can be set.
+    pub fn dials(&self) -> Vec<Dial> {
+        let dial = |fact: Fact| Dial {
+            least: self.world.least(&fact.of),
+            of: fact.of,
+            value: fact.value,
+            most: fact.most,
+        };
+        let mut dials: Vec<_> = self.facts().into_iter().map(dial).collect();
+        let mut kinds: Vec<String> = Vec::new();
+        for kind in dials.iter().map(|dial| dial.of.kind()) {
+            if !kinds.iter().any(|own| own == kind) {
+                kinds.push(kind.to_owned());
+            }
+        }
+        dials.sort_by_key(|dial| kinds.iter().position(|own| own == dial.of.kind()));
+        dials
     }
 
     /// Undoes the last choice or change.

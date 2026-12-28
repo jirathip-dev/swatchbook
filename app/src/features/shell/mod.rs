@@ -178,6 +178,7 @@ impl Shell {
 fn status(desk: &Desk, theme: &Theme) -> Div {
     let name = desk.edition.name.clone();
     let (words, colour) = match desk.source {
+        Source::Nothing if desk.trouble.is_some() => ("Not joined".to_owned(), theme.gap),
         Source::Nothing => ("No game is running".to_owned(), theme.faint),
         Source::Saved => (format!("Not running: {name}"), theme.gap),
         Source::Running(_) => (format!("Running: {name}"), theme.fine),
@@ -194,9 +195,14 @@ fn status(desk: &Desk, theme: &Theme) -> Div {
         .child(words)
 }
 
-fn empty(theme: &Theme) -> Div {
-    let title = div().text_size(rems(1.5)).child("No game is running");
-    let words = "Start a game that opens itself to Swatchbook. It shows here by itself.";
+fn empty(trouble: bool, theme: &Theme) -> Div {
+    let (title, words) = if trouble {
+        ("A game can't be joined", "The line above says why.")
+    } else {
+        let words = "Start a game that opens itself to Swatchbook. It shows here by itself.";
+        ("No game is running", words)
+    };
+    let title = div().text_size(rems(1.5)).child(title);
     div()
         .flex_1()
         .flex()
@@ -219,6 +225,7 @@ impl Render for Shell {
             .find(|leaf| leaf.sheet.title == self.page);
         let nothing = desk.source == Source::Nothing;
         let trouble = desk.trouble.clone();
+        let stuck = trouble.is_some();
         let words = self.said.clone();
         let keys = leaf.map_or("", |leaf| leaf.sheet.keys);
         let low = match words {
@@ -244,7 +251,7 @@ impl Render for Shell {
             .on_key_down(cx.listener(Self::key))
             .child(self.top(&theme, cx))
             .children(trouble.map(bar))
-            .when(nothing, |shell| shell.child(empty(&theme)))
+            .when(nothing, |shell| shell.child(empty(stuck, &theme)))
             .when(!nothing, |shell| {
                 let page = leaf.map(|leaf| leaf.view.clone());
                 shell.child(div().flex_1().min_h_0().children(page))

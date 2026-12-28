@@ -1,5 +1,5 @@
 use swatchbook::{Book, Entry, Kind, Reference};
-use swatchbook_story::{Fact, Walk, World};
+use swatchbook_story::{Fact, Outcome, Walk, World};
 
 use crate::{Ask, Bytes, Torn, Walked, Wire};
 
@@ -27,6 +27,21 @@ impl World for Night {
 
     fn set(&mut self, _: &Reference, value: i64) {
         self.0 = value;
+    }
+
+    fn least(&self, _: &Reference) -> i64 {
+        -7
+    }
+
+    fn outcomes(&self, at: &Reference) -> Vec<Outcome> {
+        let (id, words) = ("out".to_owned(), "It goes out".to_owned());
+        let rolls = at.name().ends_with("light");
+        rolls.then_some(Outcome { id, words }).into_iter().collect()
+    }
+
+    fn choose_as(&mut self, _: &Reference, _: &str) -> Option<Reference> {
+        self.0 = -7;
+        None
     }
 }
 
@@ -67,5 +82,28 @@ fn an_app_walks_by_the_games_rules_through_bytes_alone() -> Result<(), Torn> {
         &book,
     )?;
     assert!(set.choices.iter().all(|choice| choice.open));
+    Ok(())
+}
+
+#[test]
+fn a_number_below_0_and_a_chosen_roll_go_through_bytes_too() -> Result<(), Torn> {
+    let mut book = Book::default();
+    let hail = Entry::new("hail").parts([Entry::new("light")]);
+    book.add(
+        Kind::new("talk", "Talks"),
+        [Entry::new("keeper").parts([hail])],
+    );
+    let mut walk = Walk::new(Night(0), ["talk"]);
+    let at = |name: &str| Reference::near("talk", name);
+    let line = ask(&Ask::Choose(at("keeper")), &mut walk, &book)?;
+    let outcomes = line.choices.iter().flat_map(|choice| &choice.outcomes);
+    assert_eq!(
+        outcomes.map(|own| own.words.as_str()).collect::<Vec<_>>(),
+        ["It goes out"]
+    );
+    let out = Ask::ChooseAs(at("keeper/hail/light"), "out".to_owned());
+    let out = ask(&out, &mut walk, &book)?;
+    let dial = out.facts.first().map(|dial| (dial.value, dial.least));
+    assert_eq!((out.at, dial), (None, Some((-7, -7))));
     Ok(())
 }

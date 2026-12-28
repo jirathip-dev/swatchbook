@@ -56,6 +56,9 @@ In the story:
 | `/`, then Enter | Search the map |
 | C | Copy the reference of the line, or of the stop |
 
+Click a number among the facts to type another, then Enter, or Esc to leave it. A short range shows its values to pick
+from. Under a reply that rolls, pick how it ends, or click the reply to let the game roll.
+
 With the mouse: drag to turn, scroll to zoom, double-click for the start. On the map, drag to move, turn the wheel to
 zoom, or move two fingers. Cmd with two fingers zooms.
 

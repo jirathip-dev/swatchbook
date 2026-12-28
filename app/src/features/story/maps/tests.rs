@@ -1,6 +1,7 @@
 use swatchbook::{Book, Entry, Kind, Link, Reference};
 use swatchbook_wire::Edition;
 
+use super::super::place::View;
 use super::{Maps, Scope};
 use crate::features::desk::Desk;
 use crate::features::desk::tests::at;
@@ -91,4 +92,16 @@ fn inside_a_talk_a_line_shows_its_words_and_new_content_keeps_the_place() {
     assert_eq!(maps.scope(), Scope::Inside(at("talk", "t3")));
     maps.take(&Desk::default());
     assert_eq!(maps.scope(), Scope::Whole);
+}
+
+#[test]
+fn a_map_that_has_no_room_yet_is_not_placed() {
+    let maps = maps(&desk(6));
+    let mut view = View::default();
+    view.uncover(maps.drawn(), &at("talk", "t1"));
+    assert_eq!(view.place, None);
+    let room = gpui::size(gpui::px(900.0), gpui::px(700.0));
+    (view.room.size, view.unit) = (room, 1.0);
+    view.uncover(maps.drawn(), &at("talk", "t1"));
+    assert!(view.place.is_some_and(|place| place.zoom > 0.5));
 }

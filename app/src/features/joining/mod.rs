@@ -4,7 +4,7 @@ use std::time::Duration;
 use async_channel::Sender;
 use gpui::{AsyncApp, Context, WeakEntity};
 use swatchbook_link::{Found, Home, Joined, News, Refused};
-use swatchbook_wire::{Edition, Said};
+use swatchbook_wire::{Ask, Edition, Said};
 
 use super::desk::{Desk, Source};
 use super::live::Slot;
@@ -118,6 +118,7 @@ fn meet(desk: &mut Desk, game: &Found, joined: Result<Joined, Refused>, cx: &mut
     match joined {
         Ok(joined) => {
             desk.joined = Some(joined);
+            desk.tell(&Ask::Tell);
             desk.source = Source::Running(game.process);
             desk.trouble = None;
         }

@@ -8,8 +8,11 @@ pub struct View {
     pub at: Reference,
     pub number: u64,
     pub size: [u32; 2],
+    /// The thing turns about its own height. As this grows, its front goes to the right.
     pub turn: f32,
+    /// Then it tips. As this grows, its front goes down, and more of its top shows.
     pub tilt: f32,
+    /// At 2 it is twice as large as at 1.
     pub zoom: f32,
 }
 

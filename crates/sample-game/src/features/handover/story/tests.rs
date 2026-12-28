@@ -95,3 +95,45 @@ fn the_map_shows_what_makes_each_talk_possible() {
     assert!(lamp.is_some_and(|through| through.contains(&"fact/ship-due".to_owned())));
     assert_eq!(road(at("talk", "ashore"), at("talk", "steps")), None);
 }
+
+#[test]
+fn points_go_below_0_and_a_number_set_at_once_opens_what_it_should() {
+    let mut walk = Walk::new(World::new(), ["talk"]);
+    let points = at("fact", "points");
+    let dial = |walk: &Walk<World>| walk.dials().into_iter().find(|dial| dial.of == points);
+    let dials = dial(&walk).map(|dial| (dial.value, dial.least, dial.most));
+    assert_eq!(dials, Some((0, -50, 50)));
+    assert!(walk.choose(&at("talk", "counter")));
+    let [friend, sorry] =
+        ["friend", "sorry"].map(|reply| at("talk", &format!("counter/price/{reply}")));
+    for (value, open) in [
+        (39, [false, false]),
+        (40, [true, false]),
+        (-1, [false, true]),
+    ] {
+        walk.set(&points, value);
+        let choices = walk.choices(&book(&built_in));
+        let is_open = |to: &Reference| choices.iter().any(|one| one.to == *to && one.open);
+        assert_eq!([&friend, &sorry].map(is_open), open, "{value}");
+    }
+    walk.set(&points, i64::MIN);
+    assert_eq!(dial(&walk).map(|dial| dial.value), Some(-50));
+}
+
+#[test]
+fn a_roll_ends_as_a_person_picks_and_by_itself_in_one_of_the_same_ways() {
+    let mut walk = Walk::new(World::new(), ["talk"]);
+    let dice = at("talk", "counter/price/dice");
+    assert!(walk.choose(&at("talk", "counter")));
+    let ends = [("win", "counter/won"), ("lose", "counter/lost")];
+    for (outcome, line) in ends {
+        assert!(walk.choose_as(&dice, outcome));
+        assert_eq!(walk.at(), Some(&at("talk", line)));
+        assert!(walk.back());
+    }
+    assert!(walk.choose(&dice));
+    let known = ends
+        .iter()
+        .any(|(_, line)| walk.at() == Some(&at("talk", line)));
+    assert!(known, "{:?}", walk.at());
+}

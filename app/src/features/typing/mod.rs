@@ -29,6 +29,12 @@ impl Typing {
         format!("{}{}", self.text, self.marked)
     }
 
+    pub(crate) fn clear(&mut self, cx: &mut Context<Self>) {
+        self.text.clear();
+        self.marked.clear();
+        cx.notify();
+    }
+
     fn put(&mut self, text: &str, cx: &mut Context<Self>) {
         self.marked.clear();
         let plain = text.chars().filter(|letter| !letter.is_control());

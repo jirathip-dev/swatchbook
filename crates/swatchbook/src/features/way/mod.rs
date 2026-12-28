@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::{Book, Check, Kind, Reference, Way};
 
-/// Expects a way to each entry, from the start or from another entry that a player can come to.
+/// Expects a way to each entry, from a start or another reached entry. A kind without this counts as reached.
 pub const WAY: Check = Check {
     title: "No way to it",
     find: |book, kind| {

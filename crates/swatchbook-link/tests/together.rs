@@ -4,6 +4,7 @@ use std::{env, fs, io, process};
 
 use swatchbook::{Book, Entry, Kind, Marks, Print, Reference};
 use swatchbook_link::{Asked, Home, Host, Joined, News, Refused};
+use swatchbook_story::{Fact, Outcome, Walk, World};
 use swatchbook_wire::{Ask, Edition, Mark, Said, View, Walked};
 
 const LONG: Duration = Duration::from_secs(10);
@@ -200,5 +201,69 @@ fn a_game_that_stood_still_draws_each_thing_once_and_forgets_no_step() -> io::Re
         Asked::Walk(Ask::StartOver),
     ];
     assert_eq!(asked, expected);
+    fs::remove_dir_all(folder)
+}
+
+#[derive(Clone)]
+struct Dice(i64);
+
+impl World for Dice {
+    fn open(&self, _: &Reference) -> bool {
+        true
+    }
+
+    fn choose(&mut self, _: &Reference) -> Option<Reference> {
+        None
+    }
+
+    fn facts(&self) -> Vec<Fact> {
+        vec![Fact {
+            of: Reference::near("fact", "trust"),
+            value: self.0,
+            most: 50,
+        }]
+    }
+
+    fn set(&mut self, _: &Reference, value: i64) {
+        self.0 = value;
+    }
+
+    fn least(&self, _: &Reference) -> i64 {
+        -50
+    }
+
+    fn outcomes(&self, _: &Reference) -> Vec<Outcome> {
+        let (id, words) = ("lose".to_owned(), "You lose".to_owned());
+        vec![Outcome { id, words }]
+    }
+
+    fn choose_as(&mut self, _: &Reference, _: &str) -> Option<Reference> {
+        self.0 -= 5;
+        None
+    }
+}
+
+#[test]
+fn a_number_and_a_picked_roll_reach_the_game_and_come_back() -> io::Result<()> {
+    let (folder, home) = home("dice");
+    let host = Host::open_in(&home, "A quiet night")?;
+    let (joined, news) = join(&home)?;
+    let mut joined = joined.map_err(|_| io::ErrorKind::ConnectionRefused)?;
+    let (mut walk, book) = (Walk::new(Dice(0), ["talk"]), Book::default());
+    let roll = Reference::near("talk", "keeper/hail/dice");
+    let trust = Reference::near("fact", "trust");
+    for (ask, wanted) in [
+        (Ask::Set(trust, -30), -30),
+        (Ask::ChooseAs(roll, "lose".to_owned()), -35),
+    ] {
+        joined.tell(&ask);
+        assert_eq!(host.wait(LONG), Some(Asked::Walk(ask.clone())));
+        host.walked(&ask.answer(&mut walk, &book));
+        let Ok(News::Walked(walked)) = news.recv_timeout(LONG) else {
+            return Err(io::ErrorKind::TimedOut.into());
+        };
+        let dials = walked.facts.iter().map(|dial| (dial.value, dial.least));
+        assert_eq!(dials.collect::<Vec<_>>(), [(wanted, -50)]);
+    }
     fs::remove_dir_all(folder)
 }

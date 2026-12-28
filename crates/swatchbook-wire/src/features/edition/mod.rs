@@ -18,7 +18,7 @@ pub struct Edition {
     pub marks: Marks,
 }
 
-const HEADER: &[u8] = b"swatchbook 1\n";
+const HEADER: &[u8] = b"swatchbook 2\n";
 
 impl Edition {
     /// The map of the story. It is worked out here, from the same links as in the game.

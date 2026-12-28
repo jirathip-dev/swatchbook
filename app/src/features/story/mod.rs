@@ -1,9 +1,11 @@
 mod chart;
+mod dial;
 mod facts;
 mod glance;
 mod keys;
 mod maps;
 mod moving;
+mod outcomes;
 mod panel;
 mod place;
 mod roads;
@@ -51,6 +53,8 @@ struct Story {
     desk: Entity<Desk>,
     typing: Entity<Typing>,
     facts: Entity<Typing>,
+    number: Entity<Typing>,
+    turned: Option<Reference>,
     maps: Maps,
     view: View,
     looked: Option<Reference>,
@@ -63,13 +67,17 @@ impl Story {
     fn new(desk: Entity<Desk>, cx: &mut Context<Self>) -> Self {
         let typing = cx.new(|cx| Typing::new("Search the map", cx));
         let facts = cx.new(|cx| Typing::new("Search facts", cx));
+        let number = cx.new(|cx| Typing::new("A number", cx));
         cx.observe(&desk, |story, _, cx| story.follow(cx)).detach();
         cx.observe(&typing, |_, _, cx| cx.notify()).detach();
         cx.observe(&facts, |_, _, cx| cx.notify()).detach();
+        cx.observe(&number, |_, _, cx| cx.notify()).detach();
         Self {
             desk,
             typing,
             facts,
+            number,
+            turned: None,
             maps: Maps::default(),
             view: View::default(),
             looked: None,

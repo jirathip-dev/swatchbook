@@ -12,7 +12,7 @@ use super::content::{
     ENDINGS, FACTS, ITEMS, Item, Line, PEOPLE, PLACES, QUESTS, Reply, TALKS, told,
 };
 use super::look::bytes;
-use super::world::{Then, When, World};
+use super::world::{Then, When, World, rolls};
 
 fn asks(when: &[When]) -> Vec<Link> {
     let mut links = Vec::new();
@@ -20,29 +20,37 @@ fn asks(when: &[When]) -> Vec<Link> {
         match when {
             When::Knows(fact) => links.push(Link::needs("fact", fact)),
             When::Has(item) => links.push(Link::needs("item", item)),
+            When::Least(fact, least) => {
+                links.push(Link::needs("fact", fact).note(format!("at least {least}")));
+            }
             When::Any(others) => links.extend(asks(others)),
             When::Not(other) => {
                 let other = asks(std::slice::from_ref(other)).into_iter();
-                links
-                    .extend(other.map(|link| Link::to(link.to.kind(), link.to.name()).note("not")));
+                links.extend(other.map(|link| not(&link)));
             }
         }
     }
     links
 }
 
+fn not(link: &Link) -> Link {
+    let note = format!("not {}", link.note);
+    Link::to(link.to.kind(), link.to.name()).note(note.trim())
+}
+
 fn needs(when: &[When]) -> Links {
     asks(when).into_iter().collect()
 }
 
-fn does(then: &[Then]) -> Links {
+fn does(then: &[Then]) -> impl Iterator<Item = Link> {
     let link = |then: &Then| match then {
         Then::Learn(fact) => Link::way_to("fact", fact),
+        Then::Set(fact, value) => Link::way_to("fact", fact).note(value),
         Then::Give(item) => Link::way_to("item", item),
         Then::Take(item) => Link::to("item", item).note("taken"),
         Then::End(ending) => Link::way_to("ending", ending),
     };
-    then.iter().map(link).collect()
+    then.iter().map(link)
 }
 
 fn names(link: fn(&str, &str) -> Link, kind: &str, names: &[&str]) -> Links {
@@ -55,20 +63,25 @@ fn roads_to(place: &str) -> Links {
     own.flat_map(|(_, when)| asks(when)).collect()
 }
 
-fn reply(talk: &str, reply: &Reply) -> Entry {
-    let to = match reply.to {
+fn reply(talk: &str, line: &str, reply: &Reply) -> Entry {
+    let to = |line| match line {
         "" => Link::to("talk", ""),
         line => Link::to("talk", &format!("{talk}/{line}")),
     };
-    Entry::new(reply.id)
+    let ends = rolls([talk, line, reply.id]);
+    let entry = ends.fold(Entry::new(reply.id), |entry, roll| {
+        let all = does(roll.then).chain([to(roll.to)]);
+        entry.field(roll.words, all.collect::<Links>())
+    });
+    entry
         .text(reply.words)
         .field("When", needs(reply.when))
-        .field("Then", does(reply.then))
-        .field("Leads to", to)
+        .field("Then", does(reply.then).collect::<Links>())
+        .field("Leads to", to(reply.to))
 }
 
 fn line(talk: &str, line: &Line) -> Entry {
-    let replies = line.replies.iter().map(|own| reply(talk, own));
+    let replies = line.replies.iter().map(|own| reply(talk, line.id, own));
     Entry::new(line.id).text(line.words).parts(replies)
 }
 

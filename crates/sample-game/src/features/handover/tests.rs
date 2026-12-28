@@ -28,7 +28,7 @@ fn the_book_finds_what_was_left_unfinished_on_purpose() {
 fn the_whole_game_is_in_the_book() {
     let book = book(&built_in);
     let entries: usize = book.kinds().map(|kind| book.of(&kind.id).count()).sum();
-    assert_eq!(entries, 32);
+    assert_eq!(entries, 34);
 }
 
 #[test]

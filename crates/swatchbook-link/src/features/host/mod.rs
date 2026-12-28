@@ -85,7 +85,7 @@ impl Host {
         })
     }
 
-    /// Keeps the marks in this file of the game's repo.
+    /// Keeps the marks in this file of the game's repo. Give a full path: another depends on where the game was started.
     #[must_use]
     pub fn marks(self, file: impl Into<PathBuf>) -> Self {
         lock(&self.shared).keeper = Keeper::new(file.into());

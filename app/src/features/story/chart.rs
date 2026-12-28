@@ -66,7 +66,11 @@ fn roads(story: Entity<Story>, lines: Vec<Line>, place: Place, theme: Theme) -> 
     let measure = move |bounds: Bounds<Pixels>, _: &mut Window, cx: &mut gpui::App| {
         story.update(cx, |story, cx| {
             if story.view.room != bounds {
+                let first = !story.view.measured();
                 story.view.room = bounds;
+                if let Some(here) = story.here(cx).filter(|_| first) {
+                    story.view.uncover(story.maps.drawn(), &here);
+                }
                 cx.notify();
             }
         });

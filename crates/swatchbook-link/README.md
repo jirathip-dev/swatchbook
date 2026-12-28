@@ -8,7 +8,7 @@ Joins a running game and the Swatchbook app, on one computer. It uses only std a
 use swatchbook_link::{Asked, Host};
 use swatchbook_wire::Edition;
 
-let host = Host::open("A quiet night")?.marks("book.marks");
+let host = Host::open("A quiet night")?.marks(concat!(env!("CARGO_MANIFEST_DIR"), "/book.marks"));
 let mut edition = Edition::default();
 host.show(&mut edition);
 

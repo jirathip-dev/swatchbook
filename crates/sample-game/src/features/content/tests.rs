@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use super::{ITEMS, PEOPLE, PLACES, TALKS};
+use super::{ITEMS, PEOPLE, PLACES, ROLLS, TALKS};
 
 #[test]
 fn every_reply_leads_to_a_line_and_every_line_can_be_left() {
@@ -35,5 +35,17 @@ fn talks_and_roads_name_places_and_people_there_are() {
         assert!(place.roads.iter().all(|(to, _)| places.contains(to)));
         let lies = |id: &&str| ITEMS.iter().any(|item| item.id == *id);
         assert!(place.lies.iter().all(lies), "{}", place.id);
+    }
+}
+
+#[test]
+fn every_roll_belongs_to_a_reply_and_leads_to_a_line() {
+    for roll in ROLLS {
+        let [talk, line, reply] = roll.reply;
+        let lines = TALKS.iter().filter(|own| own.id == talk);
+        let lines: Vec<_> = lines.flat_map(|own| own.lines).collect();
+        let from = lines.iter().find(|own| own.id == line);
+        let own = from.is_some_and(|line| line.replies.iter().any(|own| own.id == reply));
+        assert!(own && lines.iter().any(|line| line.id == roll.to));
     }
 }

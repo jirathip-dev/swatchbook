@@ -63,10 +63,12 @@ numbers, so any window can draw them. `Chart::beside` finds the next stop for an
 - **In the book.** `Link::way_to` on what a reply gives, and `Link::needs` on what a talk or reply waits for. The map
   joins the two. A condition that asks for the opposite is a plain link.
 - **As rules.** `open`, `choose`, `facts` and `set`. `choose` gives the line or the ending that comes next.
+- **If it holds its own talk.** `leave` when a person walks out of one, and `resume` when a number has changed inside one.
+- **If it needs them.** `least` for numbers below 0, and `outcomes` with `choose_as` for replies that roll.
 - **As parts.** A talk's lines are its parts, and a line's replies are the line's parts.
 
 ## Survey
 
-`survey` tries every choice by the game's own rules and reports what never happens. It stops at a limit. If it stopped
+`survey` tries every choice, and every outcome of a roll, by the game's own rules and reports what never happens. It stops at a limit. If it stopped
 early, it reports nothing, since it can't know. A small story takes a moment. A large one may have too many states:
 then start it from a world where most of the story has already happened.

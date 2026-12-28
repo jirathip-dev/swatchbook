@@ -82,13 +82,17 @@ impl View {
         [self.room.size.width.into(), self.room.size.height.into()]
     }
 
+    pub(super) fn measured(&self) -> bool {
+        self.size().iter().all(|side| *side > 0.0)
+    }
+
     pub(super) fn at(&self, chart: &Chart) -> Place {
         self.place
             .unwrap_or_else(|| fit(chart, self.size(), self.unit))
     }
 
     pub(super) fn uncover(&mut self, drawn: Option<&Drawn>, at: &Reference) {
-        if let Some(chart) = drawn.map(|drawn| &drawn.chart)
+        if let Some(chart) = drawn.filter(|_| self.measured()).map(|drawn| &drawn.chart)
             && let Some(area) = chart.stops.get(at)
         {
             self.place = Some(self.at(chart).uncovering(*area, self.size()));

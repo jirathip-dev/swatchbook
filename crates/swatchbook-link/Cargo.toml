@@ -12,5 +12,8 @@ publish.workspace = true
 swatchbook.workspace = true
 swatchbook-wire.workspace = true
 
+[dev-dependencies]
+swatchbook-story.workspace = true
+
 [lints]
 workspace = true

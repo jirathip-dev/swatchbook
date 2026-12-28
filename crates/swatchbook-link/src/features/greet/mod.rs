@@ -4,7 +4,7 @@ use std::io::{self, Read, Write};
 use crate::features::home::Word;
 
 /// Both sides have to speak the same one. It goes up with every change of a message.
-pub const VERSION: u32 = 1;
+pub const VERSION: u32 = 2;
 
 const NAME: &[u8; 11] = b"swatchbook\n";
 const WELCOME: u8 = 0;

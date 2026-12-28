@@ -16,6 +16,12 @@ impl Story {
         if key.modifiers.platform || key.modifiers.control || key.modifiers.alt {
             return;
         }
+        if self.number.focus_handle(cx).is_focused(window) {
+            if key.key == "enter" {
+                self.enter_number(window, cx);
+            }
+            return;
+        }
         let typing = [&self.typing, &self.facts];
         if typing
             .iter()

@@ -65,3 +65,12 @@ fn the_inside_of_a_talk_goes_from_line_to_reply_to_line() {
     assert_eq!(columns, wanted);
     assert!(roads(&map).contains(&"keeper/fog/again > keeper/hail ".to_owned()));
 }
+
+#[test]
+fn a_fight_stands_on_its_own_map_and_leads_to_each_choice() {
+    let mut book = Book::default();
+    let eels = Entry::new("eels").parts([Entry::new("win"), Entry::new("lose")]);
+    book.add(Kind::new("fight", "Fights"), [eels]);
+    let map = Map::inside(&book, &Reference::near("fight", "eels"));
+    assert_eq!(roads(&map), ["eels > eels/lose ", "eels > eels/win "]);
+}
