@@ -12,7 +12,9 @@ publish = false
 
 [workspace.dependencies]
 swatchbook = { path = "crates/swatchbook", version = "0.0.0" }
+swatchbook-link = { path = "crates/swatchbook-link", version = "0.0.0" }
 swatchbook-story = { path = "crates/swatchbook-story", version = "0.0.0" }
+swatchbook-wire = { path = "crates/swatchbook-wire", version = "0.0.0" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

@@ -2,8 +2,7 @@ shared = [".drover/arch.toml"]
 collect = [
     { dir = ".gatekeeper/gates", glob = "*.toml" },
     { dir = "docs/decisions", glob = "*.md" },
-    { dir = "crates/swatchbook/src/features", glob = "*/mod.rs" },
-    { dir = "crates/swatchbook-story/src/features", glob = "*/mod.rs" },
+    { dir = "crates", glob = "*/src/features/*/mod.rs" },
 ]
 
 [[size]]
@@ -32,10 +31,22 @@ mods = ["swatchbook_story"]
 may_use = ["book"]
 
 [[layer]]
+name = "wire"
+paths = ["crates/swatchbook-wire/src/**"]
+mods = ["swatchbook_wire"]
+may_use = ["book", "story"]
+
+[[layer]]
+name = "link"
+paths = ["crates/swatchbook-link/src/**"]
+mods = ["swatchbook_link"]
+may_use = ["book", "wire"]
+
+[[layer]]
 name = "sample"
 paths = ["crates/sample-game/src/**"]
 mods = ["sample_game"]
-may_use = ["book", "story"]
+may_use = ["book", "story", "wire", "link"]
 
 [[ban]]
 pattern = "egui"
@@ -50,16 +61,19 @@ reason = "The book, the story and a game name no window library."
 [[ban]]
 pattern = "std::fs"
 paths = ["crates/*/src/**"]
+except = ["crates/swatchbook-link/src/**"]
 reason = "A library takes and returns values. The game reads and writes its own files."
 
 [[ban]]
 pattern = "std::time"
 paths = ["crates/*/src/**"]
+except = ["crates/swatchbook-link/src/**", "crates/sample-game/src/**"]
 reason = "The game passes the time in, so a test can choose it."
 
 [[ban]]
 pattern = "std::net"
 paths = ["crates/*/src/**"]
+except = ["crates/swatchbook-link/src/**"]
 reason = "The book works on one computer and talks to nobody."
 
 [[ban]]

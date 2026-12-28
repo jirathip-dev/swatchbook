@@ -1,3 +1,6 @@
+#[cfg(feature = "dev")]
+mod faces;
+
 #[derive(Clone, Copy, Debug)]
 enum Form {
     Block,
@@ -51,4 +54,23 @@ pub(crate) fn bytes(parts: &[Part]) -> Vec<u8> {
         numbers.chain(part.colour.to_le_bytes()).collect::<Vec<_>>()
     };
     parts.iter().flat_map(one).collect()
+}
+
+#[cfg(feature = "dev")]
+impl Part {
+    pub(crate) fn heart(&self) -> [f32; 3] {
+        self.at
+    }
+
+    pub(crate) fn colour(&self) -> [u8; 3] {
+        let [_, red, green, blue] = self.colour.to_be_bytes();
+        [red, green, blue]
+    }
+
+    pub(crate) fn faces(&self) -> impl Iterator<Item = [[f32; 3]; 3]> {
+        let ([x, y, z], [wide, high, deep]) = (self.at, self.size);
+        let place = move |[px, py, pz]: [f32; 3]| [x + px * wide, y + py * high, z + pz * deep];
+        let faces = self.form.faces().into_iter();
+        faces.map(move |face| face.map(place))
+    }
 }

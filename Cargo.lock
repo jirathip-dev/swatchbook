@@ -7,7 +7,9 @@ name = "sample-game"
 version = "0.0.0"
 dependencies = [
  "swatchbook",
+ "swatchbook-link",
  "swatchbook-story",
+ "swatchbook-wire",
 ]
 
 [[package]]
@@ -15,8 +17,24 @@ name = "swatchbook"
 version = "0.0.0"
 
 [[package]]
+name = "swatchbook-link"
+version = "0.0.0"
+dependencies = [
+ "swatchbook",
+ "swatchbook-wire",
+]
+
+[[package]]
 name = "swatchbook-story"
 version = "0.0.0"
 dependencies = [
  "swatchbook",
+]
+
+[[package]]
+name = "swatchbook-wire"
+version = "0.0.0"
+dependencies = [
+ "swatchbook",
+ "swatchbook-story",
 ]

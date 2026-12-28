@@ -10,11 +10,13 @@ publish.workspace = true
 
 [features]
 default = ["dev"]
-dev = ["dep:swatchbook", "dep:swatchbook-story"]
+dev = ["dep:swatchbook", "dep:swatchbook-link", "dep:swatchbook-story", "dep:swatchbook-wire"]
 
 [dependencies]
 swatchbook = { workspace = true, optional = true }
+swatchbook-link = { workspace = true, optional = true }
 swatchbook-story = { workspace = true, optional = true }
+swatchbook-wire = { workspace = true, optional = true }
 
 [lints]
 workspace = true

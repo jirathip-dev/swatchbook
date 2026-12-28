@@ -27,6 +27,8 @@ with any engine and any kind of game.
 |---|---|
 | [`swatchbook`](crates/swatchbook/README.md) | The book: kinds, entries, links, gaps and marks. No dependencies |
 | [`swatchbook-story`](crates/swatchbook-story/README.md) | The story as a map, and a walk through it by the game's own rules |
+| [`swatchbook-wire`](crates/swatchbook-wire/README.md) | How a running game tells the book to an app, and how the app saves it |
+| [`swatchbook-link`](crates/swatchbook-link/README.md) | Joins a running game and the app, on one computer |
 | [`sample-game`](crates/sample-game/README.md) | A tiny game with its own content, to show the book in |
 
 How the book is shown is not decided yet. The reasons for what is here are in [the decisions](docs/decisions/).

@@ -4,11 +4,13 @@ mod story;
 
 use std::io::{self, Write as _};
 
-use swatchbook::{Book, Entry, Kind, Link, Links, PICTURE, TEXT, WAY};
+use swatchbook::{Book, Entry, Kind, Link, Links, Marks, PICTURE, TEXT, WAY};
+use swatchbook_story::{Walk, survey};
+use swatchbook_wire::{Ask, Edition};
 
 use super::content::{ENDINGS, FACTS, ITEMS, Line, PEOPLE, PLACES, QUESTS, Reply, TALKS};
 use super::look::bytes;
-use super::world::{Then, When};
+use super::world::{Then, When, World};
 
 fn asks(when: &[When]) -> Vec<Link> {
     let mut links = Vec::new();
@@ -108,7 +110,7 @@ fn things(book: &mut Book) {
             .file(file("places"))
             .drawn(!place.look.is_empty())
             .made_of(&bytes(place.look))
-            .start(place.id == super::world::World::new().place)
+            .start(place.id == World::new().place)
             .field("Lying there", names(Link::way_to, "item", place.lies))
             .field("Roads", names(Link::way_to, "place", &roads))
             .field("Opens with", roads_to(place.id))
@@ -153,6 +155,28 @@ fn story(book: &mut Book) {
         entry.file(file("endings"))
     });
     book.add(Kind::new("ending", "Endings").expects([TEXT, WAY]), endings);
+}
+
+pub(crate) const NAME: &str = "A ship in the fog";
+
+pub(crate) fn edition() -> Edition {
+    let mut book = book();
+    let (world, talks) = (World::new(), ["talk"]);
+    let found = survey(&book, &world, talks, 10_000);
+    found.report(&mut book, ["talk", "ending"]);
+    let walked = Ask::Tell.answer(&mut Walk::new(world, talks), &book);
+    Edition {
+        name: NAME.to_owned(),
+        marks: Marks::default(),
+        book,
+        talks: talks.map(str::to_owned).to_vec(),
+        more: ["quest", "ending"].map(str::to_owned).to_vec(),
+        walked: Some(walked),
+    }
+}
+
+pub(crate) fn save() -> io::Result<()> {
+    io::stdout().lock().write_all(&edition().file())
 }
 
 pub(crate) fn tell() -> io::Result<()> {
