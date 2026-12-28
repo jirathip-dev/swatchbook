@@ -3,4 +3,4 @@
 
 mod features;
 
-pub use features::reference::{BadReference, Reference};
+pub use features::*;

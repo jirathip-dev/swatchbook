@@ -25,9 +25,10 @@ with any engine and any kind of game.
 
 | Crate | What |
 |---|---|
-| [`swatchbook`](crates/swatchbook/README.md) | The book: kinds, entries, links and gaps. No dependencies |
+| [`swatchbook`](crates/swatchbook/README.md) | The book: kinds, entries, links, gaps and marks. No dependencies |
 
-The next ones are in [the first decision](docs/decisions/001-foundation.md).
+The next ones are in [the first decision](docs/decisions/001-foundation.md). How a game hands over its content is in
+[the second](docs/decisions/002-the-format.md).
 
 ## Licence
 
