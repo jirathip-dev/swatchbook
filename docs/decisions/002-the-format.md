@@ -2,7 +2,7 @@
 
 28 December 2026. Accepted.
 
-We tried the format on two real games of different kinds, about 930 entries, before we settled it.
+We tried the format on games of different kinds, outside this repo, before we settled it.
 
 ## What we decided
 
@@ -29,20 +29,13 @@ We tried the format on two real games of different kinds, about 930 entries, bef
 
 ## What it costs a game
 
-We formatted the trial code as usual and counted every line on the game's side:
-
-| | Lines |
-|---|---|
-| 24 kinds with a title, a text, a path and a picture | About 160 |
-| The same 24 kinds with nearly every field | About 340 |
-| 20 kinds with nearly every field, and quests and talks with their conditions | About 490 |
-
-So about a hundred lines give a game with some fifteen kinds a basic book. Every field more is about one line.
+The sample game hands over seven kinds, with every field, link and condition, in about 170 lines. A kind with a title,
+a text and a path takes some five to ten lines, and most fields take one more. So a game can start with a basic book,
+and add fields where they help.
 
 ## What we left out
 
 - Conditions keep their links, but not "all of" or "any of". That belongs to the walk through the story.
 - Maps drawn as text are not shown. The game draws them.
 - A mark for an entry that is gone stays in the file, since the entry may only be missing on this branch.
-- `features/mod.rs` names each feature, so every new feature adds a line there. We measure it once the first four
-  parts are done.
+- `features/mod.rs` named each feature by hand. [The fifth decision](005-features-are-found.md) changed that.

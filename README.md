@@ -26,9 +26,10 @@ with any engine and any kind of game.
 | Crate | What |
 |---|---|
 | [`swatchbook`](crates/swatchbook/README.md) | The book: kinds, entries, links, gaps and marks. No dependencies |
+| [`swatchbook-story`](crates/swatchbook-story/README.md) | The story as a map, and a walk through it by the game's own rules |
+| [`sample-game`](crates/sample-game/README.md) | A tiny game with its own content, to show the book in |
 
-The next ones are in [the first decision](docs/decisions/001-foundation.md). How a game hands over its content is in
-[the second](docs/decisions/002-the-format.md).
+How the book is shown is not decided yet. The reasons for what is here are in [the decisions](docs/decisions/).
 
 ## Licence
 

@@ -1,0 +1,171 @@
+#![cfg(feature = "dev")]
+
+mod story;
+
+use std::io::{self, Write as _};
+
+use swatchbook::{Book, Entry, Kind, Link, Links, PICTURE, TEXT, WAY};
+
+use super::content::{ENDINGS, FACTS, ITEMS, Line, PEOPLE, PLACES, QUESTS, Reply, TALKS};
+use super::look::bytes;
+use super::world::{Then, When};
+
+fn asks(when: &[When]) -> Vec<Link> {
+    let mut links = Vec::new();
+    for when in when {
+        match when {
+            When::Knows(fact) => links.push(Link::needs("fact", fact)),
+            When::Has(item) => links.push(Link::needs("item", item)),
+            When::Any(others) => links.extend(asks(others)),
+            When::Not(other) => {
+                let other = asks(std::slice::from_ref(other)).into_iter();
+                links
+                    .extend(other.map(|link| Link::to(link.to.kind(), link.to.name()).note("not")));
+            }
+        }
+    }
+    links
+}
+
+fn needs(when: &[When]) -> Links {
+    asks(when).into_iter().collect()
+}
+
+fn does(then: &[Then]) -> Links {
+    let link = |then: &Then| match then {
+        Then::Learn(fact) => Link::way_to("fact", fact),
+        Then::Give(item) => Link::way_to("item", item),
+        Then::Take(item) => Link::to("item", item).note("taken"),
+        Then::End(ending) => Link::way_to("ending", ending),
+    };
+    then.iter().map(link).collect()
+}
+
+fn names(link: fn(&str, &str) -> Link, kind: &str, names: &[&str]) -> Links {
+    names.iter().map(|name| link(kind, name)).collect()
+}
+
+fn roads_to(place: &str) -> Links {
+    let roads = PLACES.iter().flat_map(|from| from.roads);
+    let own = roads.filter(|(to, _)| *to == place);
+    own.flat_map(|(_, when)| asks(when)).collect()
+}
+
+fn reply(talk: &str, reply: &Reply) -> Entry {
+    let to = match reply.to {
+        "" => Link::to("talk", ""),
+        line => Link::to("talk", &format!("{talk}/{line}")),
+    };
+    Entry::new(reply.id)
+        .text(reply.words)
+        .field("When", needs(reply.when))
+        .field("Then", does(reply.then))
+        .field("Leads to", to)
+}
+
+fn line(talk: &str, line: &Line) -> Entry {
+    let replies = line.replies.iter().map(|own| reply(talk, own));
+    Entry::new(line.id).text(line.words).parts(replies)
+}
+
+pub(crate) fn book() -> Book {
+    let mut book = Book::default();
+    things(&mut book);
+    story(&mut book);
+    book
+}
+
+fn things(book: &mut Book) {
+    let items = ITEMS.iter().map(|item| {
+        let entry = Entry::new(item.id).title(item.name).text(item.about);
+        entry
+            .drawn(!item.look.is_empty())
+            .made_of(&bytes(item.look))
+            .file(file("items"))
+    });
+    book.add(
+        Kind::new("item", "Items").expects([TEXT, PICTURE, WAY]),
+        items,
+    );
+    let people = PEOPLE.iter().map(|person| {
+        let entry = Entry::new(person.id).title(person.name).text(person.about);
+        let sells = names(Link::to, "item", person.sells);
+        entry
+            .drawn(!person.look.is_empty())
+            .made_of(&bytes(person.look))
+            .file(file("people"))
+            .field("Sells", sells)
+    });
+    book.add(
+        Kind::new("person", "People").expects([TEXT, PICTURE]),
+        people,
+    );
+    let places = PLACES.iter().map(|place| {
+        let roads: Vec<_> = place.roads.iter().map(|(to, _)| *to).collect();
+        Entry::new(place.id)
+            .title(place.name)
+            .text(place.about)
+            .file(file("places"))
+            .drawn(!place.look.is_empty())
+            .made_of(&bytes(place.look))
+            .start(place.id == super::world::World::new().place)
+            .field("Lying there", names(Link::way_to, "item", place.lies))
+            .field("Roads", names(Link::way_to, "place", &roads))
+            .field("Opens with", roads_to(place.id))
+    });
+    book.add(
+        Kind::new("place", "Places").expects([TEXT, PICTURE, WAY]),
+        places,
+    );
+}
+
+fn story(book: &mut Book) {
+    let talks = TALKS.iter().map(|talk| {
+        Entry::new(talk.id)
+            .title(talk.name)
+            .file(file("talks"))
+            .field("At", Link::way_from("place", talk.at))
+            .field("With", Link::to("person", talk.with))
+            .field("When", needs(talk.when))
+            .parts(talk.lines.iter().map(|own| line(talk.id, own)))
+    });
+    book.add(Kind::new("talk", "Talks").expects([WAY]), talks);
+    let quests = QUESTS.iter().map(|quest| {
+        let steps = quest.steps.iter().map(|step| {
+            Entry::new(step.id)
+                .title(step.name)
+                .field("Done when", needs(step.done))
+        });
+        Entry::new(quest.id)
+            .title(quest.name)
+            .text(quest.about)
+            .file(file("quests"))
+            .field("Begins with", Link::way_from("fact", quest.from))
+            .parts(steps)
+    });
+    book.add(Kind::new("quest", "Quests").expects([TEXT, WAY]), quests);
+    let facts = FACTS
+        .iter()
+        .map(|fact| Entry::new(fact.id).title(fact.name).file(file("facts")));
+    book.add(Kind::new("fact", "Facts").expects([WAY]), facts);
+    let endings = ENDINGS.iter().map(|ending| {
+        let entry = Entry::new(ending.id).title(ending.name).text(ending.about);
+        entry.file(file("endings"))
+    });
+    book.add(Kind::new("ending", "Endings").expects([TEXT, WAY]), endings);
+}
+
+pub(crate) fn tell() -> io::Result<()> {
+    let mut out = io::stdout().lock();
+    for (at, gap) in book().gaps().iter() {
+        writeln!(out, "{at}: {}: {}", gap.title, gap.detail)?;
+    }
+    Ok(())
+}
+
+fn file(name: &str) -> String {
+    format!("crates/sample-game/src/features/content/{name}.rs")
+}
+
+#[cfg(test)]
+mod tests;

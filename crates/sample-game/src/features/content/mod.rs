@@ -1,0 +1,106 @@
+mod endings;
+#[cfg(feature = "dev")]
+mod facts;
+mod items;
+mod people;
+mod places;
+mod quests;
+mod talks;
+
+use super::look::Part;
+use super::world::{Then, When};
+
+pub(crate) use endings::ENDINGS;
+#[cfg(feature = "dev")]
+pub(crate) use facts::FACTS;
+pub(crate) use items::ITEMS;
+pub(crate) use people::PEOPLE;
+pub(crate) use places::PLACES;
+pub(crate) use quests::QUESTS;
+pub(crate) use talks::TALKS;
+
+#[derive(Debug)]
+pub(crate) struct Item {
+    pub(crate) id: &'static str,
+    pub(crate) name: &'static str,
+    pub(crate) about: &'static str,
+    pub(crate) look: &'static [Part],
+}
+
+#[derive(Debug)]
+pub(crate) struct Person {
+    pub(crate) id: &'static str,
+    pub(crate) name: &'static str,
+    pub(crate) about: &'static str,
+    pub(crate) sells: &'static [&'static str],
+    pub(crate) look: &'static [Part],
+}
+
+#[derive(Debug)]
+pub(crate) struct Place {
+    pub(crate) id: &'static str,
+    pub(crate) name: &'static str,
+    pub(crate) about: &'static str,
+    pub(crate) lies: &'static [&'static str],
+    pub(crate) roads: &'static [(&'static str, &'static [When])],
+    pub(crate) look: &'static [Part],
+}
+
+#[cfg(feature = "dev")]
+#[derive(Debug)]
+pub(crate) struct Fact {
+    pub(crate) id: &'static str,
+    pub(crate) name: &'static str,
+}
+
+#[derive(Debug)]
+pub(crate) struct Talk {
+    pub(crate) id: &'static str,
+    pub(crate) name: &'static str,
+    pub(crate) at: &'static str,
+    pub(crate) with: &'static str,
+    pub(crate) when: &'static [When],
+    pub(crate) lines: &'static [Line],
+}
+
+#[derive(Debug)]
+pub(crate) struct Line {
+    pub(crate) id: &'static str,
+    pub(crate) words: &'static str,
+    pub(crate) replies: &'static [Reply],
+}
+
+#[derive(Debug)]
+pub(crate) struct Reply {
+    pub(crate) id: &'static str,
+    pub(crate) words: &'static str,
+    pub(crate) when: &'static [When],
+    pub(crate) then: &'static [Then],
+    pub(crate) to: &'static str,
+}
+
+#[derive(Debug)]
+pub(crate) struct Quest {
+    pub(crate) id: &'static str,
+    pub(crate) name: &'static str,
+    pub(crate) about: &'static str,
+    pub(crate) from: &'static str,
+    pub(crate) steps: &'static [Step],
+}
+
+#[derive(Debug)]
+pub(crate) struct Step {
+    pub(crate) id: &'static str,
+    pub(crate) name: &'static str,
+    pub(crate) done: &'static [When],
+}
+
+#[derive(Debug)]
+pub(crate) struct Ending {
+    pub(crate) id: &'static str,
+    pub(crate) name: &'static str,
+    pub(crate) about: &'static str,
+}
+
+#[cfg(test)]
+mod tests;

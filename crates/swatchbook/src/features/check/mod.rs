@@ -51,6 +51,9 @@ impl Book {
                 }
             }
         }
+        for (at, title, detail) in self.told() {
+            found.put(at.clone(), title, detail.clone());
+        }
         found
     }
 }

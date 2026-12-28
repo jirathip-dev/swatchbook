@@ -50,7 +50,7 @@ fn steps(book: &Book, at: &Reference) -> Vec<(Reference, Reference)> {
             match link.way {
                 Way::To => steps.push((at.clone(), other)),
                 Way::From => steps.push((other, at.clone())),
-                Way::None => {}
+                Way::None | Way::Needs => {}
             }
         }
     }

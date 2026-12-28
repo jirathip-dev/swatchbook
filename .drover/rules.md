@@ -1,4 +1,6 @@
 - A private game's names, words, numbers and pictures never enter this repo, its history or its issues; examples come from the sample game (enforced by: core/hygiene)
-- `swatchbook` has no dependency; a window, a screen or a GPU never reaches it (enforced by: core/arch)
-- Adding a feature adds a folder under a crate's `src/features/`; it edits no list that other features edit too (enforced by: none)
+- `swatchbook` has no dependency, and `swatchbook-story` only that one; a window, a screen or a GPU never reaches them (enforced by: core/arch)
+- The game answers every condition of its story; the book never works one out (enforced by: none)
+- The book, the story and a game link no window library (enforced by: core/arch)
+- Adding a feature adds a folder under a crate's `src/features/`; it edits no list that other features edit too (enforced by: tools/features.rs)
 - The book reads; it writes only the small file of things a person has marked as fine (enforced by: none)

@@ -9,6 +9,8 @@ pub struct Entry {
     pub text: String,
     /// Where the game keeps it, as a path in its repo.
     pub file: String,
+    /// The chapter or place it belongs to, for a person to read.
+    pub group: String,
     pub drawn: bool,
     pub start: bool,
     pub fields: Vec<Field>,
@@ -33,6 +35,7 @@ impl Entry {
             title: String::new(),
             text: String::new(),
             file: String::new(),
+            group: String::new(),
             drawn: false,
             start: false,
             fields: Vec::new(),
@@ -57,6 +60,13 @@ impl Entry {
     #[must_use]
     pub fn file(mut self, file: impl Into<String>) -> Self {
         self.file = file.into();
+        self
+    }
+
+    /// The chapter or place it belongs to. A long story is shown group by group.
+    #[must_use]
+    pub fn group(mut self, group: impl Into<String>) -> Self {
+        self.group = group.into();
         self
     }
 

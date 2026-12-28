@@ -3,5 +3,20 @@
 version = 4
 
 [[package]]
+name = "sample-game"
+version = "0.0.0"
+dependencies = [
+ "swatchbook",
+ "swatchbook-story",
+]
+
+[[package]]
 name = "swatchbook"
 version = "0.0.0"
+
+[[package]]
+name = "swatchbook-story"
+version = "0.0.0"
+dependencies = [
+ "swatchbook",
+]

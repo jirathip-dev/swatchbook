@@ -12,6 +12,7 @@ watch = [".gatekeeper/config.toml", "Cargo.toml"]
 
 [rust.exported]
 "crates/swatchbook/src/**" = "public library API used by games"
+"crates/swatchbook-story/src/**" = "public library API used by games"
 
 [off]
 "core/actionlint" = "There is no GitHub Actions workflow yet. Remove this line with the first one."

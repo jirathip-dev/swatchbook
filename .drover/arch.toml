@@ -1,12 +1,10 @@
 shared = [".drover/arch.toml"]
-
-[[collect]]
-dir = ".gatekeeper/gates"
-glob = "*.toml"
-
-[[collect]]
-dir = "docs/decisions"
-glob = "*.md"
+collect = [
+    { dir = ".gatekeeper/gates", glob = "*.toml" },
+    { dir = "docs/decisions", glob = "*.md" },
+    { dir = "crates/swatchbook/src/features", glob = "*/mod.rs" },
+    { dir = "crates/swatchbook-story/src/features", glob = "*/mod.rs" },
+]
 
 [[size]]
 paths = [".drover/arch.toml"]
@@ -26,6 +24,28 @@ name = "book"
 paths = ["crates/swatchbook/src/**"]
 mods = ["swatchbook"]
 may_use = []
+
+[[layer]]
+name = "story"
+paths = ["crates/swatchbook-story/src/**"]
+mods = ["swatchbook_story"]
+may_use = ["book"]
+
+[[layer]]
+name = "sample"
+paths = ["crates/sample-game/src/**"]
+mods = ["sample_game"]
+may_use = ["book", "story"]
+
+[[ban]]
+pattern = "egui"
+paths = ["crates/**"]
+reason = "The book, the story and a game name no window library."
+
+[[ban]]
+pattern = "gpui"
+paths = ["crates/**"]
+reason = "The book, the story and a game name no window library."
 
 [[ban]]
 pattern = "std::fs"

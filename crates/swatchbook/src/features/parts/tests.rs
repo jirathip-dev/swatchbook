@@ -60,11 +60,14 @@ fn gaps_in_parts_are_found_where_they_are() {
         Kind::new("quest", "Quests"),
         [Entry::new("fog").parts(steps)],
     );
+    book.report(Reference::near("quest", "fog/sail"), "Unreachable", "");
+    book.report(Reference::near("quest", "tide"), "Unreachable", "");
     assert_eq!(
         told(&book),
         [
             "quest/fog: Name used twice: quest/fog/wait",
             "quest/fog/sail: Too long: Nine days",
+            "quest/fog/sail: Unreachable: ",
             "quest/fog/wait: Link to nowhere: Needs: item/bell",
         ]
     );

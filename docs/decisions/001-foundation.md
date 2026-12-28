@@ -1,6 +1,7 @@
 # 001: The foundation
 
-28 December 2026. Accepted.
+28 December 2026. Accepted. The part about a window in egui no longer holds: the window becomes an app of its own.
+That decision follows.
 
 ## What we decided
 

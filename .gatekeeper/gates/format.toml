@@ -1,0 +1,6 @@
+about = "format the features, which the build collects and `cargo fmt` does not reach"
+fix = "run rustfmt --edition 2024 on the files it names"
+setup = ["rust"]
+paths = ["crates/**/*.rs", "tools/**/*.rs", "rust-toolchain.toml", "ci/format", ".gatekeeper/gates/format.toml"]
+budget_secs = 10
+run = "ci/format"

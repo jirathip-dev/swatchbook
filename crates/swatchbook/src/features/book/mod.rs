@@ -11,6 +11,7 @@ pub struct Book {
     kinds: Vec<(Kind, Vec<Reference>)>,
     entries: BTreeMap<Reference, Entry>,
     users: BTreeMap<Reference, Vec<Use>>,
+    told: Vec<(Reference, String, String)>,
 }
 
 impl Book {
@@ -65,6 +66,16 @@ impl Book {
                 true
             }
         }
+    }
+
+    /// Adds a gap that somebody found by looking at the whole book, on an entry or a part.
+    pub fn report(&mut self, at: Reference, title: &str, detail: &str) {
+        self.told.push((at, title.to_owned(), detail.to_owned()));
+    }
+
+    pub(crate) fn told(&self) -> impl Iterator<Item = &(Reference, String, String)> {
+        let told = self.told.iter();
+        told.filter(|(at, ..)| self.get(at).is_some())
     }
 
     pub fn kinds(&self) -> impl Iterator<Item = &Kind> {

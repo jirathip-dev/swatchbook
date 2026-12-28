@@ -5,8 +5,8 @@ A public, engine-neutral book of everything in a game. Read [the README](README.
 
 - Integrate on `staging`. Never push to `staging` or `main` directly.
 - Run `./.gatekeeper/run check` before you call something done. It is the same locally and in CI.
-- Each feature has its own folder under a crate's `src/features/`, with its logic and tests. `lib.rs` and `mod.rs`
-  only name modules.
+- Each feature has its own folder under a crate's `src/features/`, with its logic and tests. The build
+  finds the folder: no list needs an edit. What is `pub` in its `mod.rs` is public API.
 - Dependency versions are written once, in the workspace's `Cargo.toml`, each with its reason in
   `.gatekeeper/deps.toml`.
 - A decision that shapes the public API or adds a crate gets its own file in `docs/decisions/`.

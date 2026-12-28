@@ -10,6 +10,10 @@ license = "MIT OR Apache-2.0"
 repository = "https://github.com/jirathip-dev/swatchbook"
 publish = false
 
+[workspace.dependencies]
+swatchbook = { path = "crates/swatchbook", version = "0.0.0" }
+swatchbook-story = { path = "crates/swatchbook-story", version = "0.0.0" }
+
 [workspace.lints.rust]
 unsafe_code = "forbid"
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }

@@ -1,0 +1,20 @@
+[package]
+name = "sample-game"
+description = "A tiny game with its own content, to show Swatchbook in"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+default = ["dev"]
+dev = ["dep:swatchbook", "dep:swatchbook-story"]
+
+[dependencies]
+swatchbook = { workspace = true, optional = true }
+swatchbook-story = { workspace = true, optional = true }
+
+[lints]
+workspace = true

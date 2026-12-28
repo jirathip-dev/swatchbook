@@ -20,10 +20,11 @@ fn a_thing_is_reached_from_the_start_or_through_what_leads_to_it() {
         Entry::new("key"),
         Entry::new("pearl").field("Lies in", Link::way_from("place", "reef")),
         Entry::new("bell").field("Hangs in", Link::to("place", "reef")),
+        Entry::new("door").field("Opens with", Link::needs("item", "key")),
     ];
     book.add(items(), entries);
     book.add(Kind::new("place", "Places"), [Entry::new("reef")]);
-    assert_eq!(lost(&book), ["item/bell"]);
+    assert_eq!(lost(&book), ["item/bell", "item/door"]);
 }
 
 #[test]

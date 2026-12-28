@@ -2,13 +2,14 @@ use std::fmt;
 
 use crate::{Reference, Value};
 
-/// Whether a link is also how a player comes from one thing to the other.
+/// Whether a link is also how a player comes from one thing to the other, or what this waits for.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Way {
     #[default]
     None,
     To,
     From,
+    Needs,
 }
 
 /// One thing that an entry names.
@@ -59,6 +60,15 @@ impl Link {
     pub fn way_from(kind: &str, name: &str) -> Self {
         Self {
             way: Way::From,
+            ..Self::to(kind, name)
+        }
+    }
+
+    /// This stays shut without the other: a talk and the fact it asks for.
+    #[must_use]
+    pub fn needs(kind: &str, name: &str) -> Self {
+        Self {
+            way: Way::Needs,
             ..Self::to(kind, name)
         }
     }

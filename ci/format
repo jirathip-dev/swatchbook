@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+git ls-files -z 'crates/*.rs' 'tools/*.rs' | xargs -0 rustfmt --check --edition 2024
