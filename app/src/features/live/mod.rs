@@ -1,7 +1,8 @@
+mod pace;
 mod picture;
 
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use gpui::{
     Bounds, Context, DispatchPhase, Entity, IntoElement, MouseButton, MouseDownEvent,
@@ -13,15 +14,10 @@ use swatchbook_wire::{View, WIDEST};
 
 use super::desk::Desk;
 use super::theme::Theme;
+use pace::Pace;
 use picture::Picture;
 
 pub(crate) use picture::Slot;
-
-const AHEAD: u32 = 2;
-const LIVELY: Duration = Duration::from_millis(700);
-const CALM: Duration = Duration::from_millis(40);
-const AWAY: Duration = Duration::from_millis(500);
-const LOST: Duration = Duration::from_secs(2);
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Eye {
@@ -59,9 +55,8 @@ pub(crate) struct Live {
     at: Option<Reference>,
     eye: Eye,
     number: u64,
-    open: u32,
-    asked: Instant,
-    moved: Instant,
+    born: Instant,
+    pace: Pace,
     shown: Option<Picture>,
     held: Option<Point<Pixels>>,
     waits: bool,
@@ -69,16 +64,14 @@ pub(crate) struct Live {
 
 impl Live {
     pub(crate) fn new(desk: Entity<Desk>, slot: Arc<Slot>) -> Self {
-        let now = Instant::now();
         Self {
             desk,
             slot,
             at: None,
             eye: FIRST,
             number: 0,
-            open: 0,
-            asked: now,
-            moved: now,
+            born: Instant::now(),
+            pace: Pace::default(),
             shown: None,
             held: None,
             waits: false,
@@ -99,16 +92,13 @@ impl Live {
     }
 
     fn stir(&mut self, cx: &mut Context<Self>) {
-        self.moved = Instant::now();
+        self.pace.stir(self.born.elapsed());
         cx.notify();
     }
 
     fn receive(&mut self, window: &mut Window) {
         let (came, picture) = self.slot.take();
-        self.open = self.open.saturating_sub(came);
-        if self.asked.elapsed() > LOST {
-            self.open = 0;
-        }
+        self.pace.paint(came, self.born.elapsed());
         let picture = picture.filter(|picture| Some(&picture.at) == self.at.as_ref());
         if let Some(picture) = picture
             && self
@@ -122,7 +112,7 @@ impl Live {
     }
 
     fn ask(&mut self, bounds: Bounds<Pixels>, window: &Window, cx: &mut Context<Self>) {
-        let Some(at) = self.at.clone().filter(|_| self.open < AHEAD) else {
+        let Some(at) = self.at.clone().filter(|_| self.pace.may_ask()) else {
             return;
         };
         let scale = window.scale_factor();
@@ -133,8 +123,7 @@ impl Live {
             return;
         }
         self.number += 1;
-        self.open += 1;
-        self.asked = Instant::now();
+        self.pace.ask(self.born.elapsed());
         let view = View {
             at,
             number: self.number,
@@ -147,17 +136,14 @@ impl Live {
     }
 
     fn follow(&mut self, window: &Window, cx: &mut Context<Self>) {
-        let lively = self.moved.elapsed() < LIVELY || self.shown.is_none();
-        if window.is_window_active() && lively {
+        let (active, empty) = (window.is_window_active(), self.shown.is_none());
+        let Some(pause) = self.pace.pause(active, empty, self.born.elapsed()) else {
             let own = cx.entity().downgrade();
             window.on_next_frame(move |_, cx| drop(own.update(cx, |_, cx| cx.notify())));
-        } else if !self.waits {
+            return;
+        };
+        if !self.waits {
             self.waits = true;
-            let pause = if window.is_window_active() {
-                CALM
-            } else {
-                AWAY
-            };
             cx.spawn(async move |live, cx| {
                 cx.background_executor().timer(pause).await;
                 drop(live.update(cx, |live, cx| {
@@ -240,7 +226,7 @@ impl Render for Live {
         if self.at != at {
             self.at = at;
             self.eye = FIRST;
-            self.moved = Instant::now();
+            self.pace.stir(self.born.elapsed());
         }
         let words = self.words(runs);
         let own = cx.entity();
